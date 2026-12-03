@@ -18,8 +18,11 @@ import {
   entryTypeLabel,
   buildTimeline,
 } from "../../utils/verlauf";
+import { STATUS_ORDER } from "../../utils/constants";
+import { STATUS_ICON_COMPONENTS } from "../../utils/statusIcons";
 import TrashIcon from "../../assets/icons/trash.svg?react";
 import PinIcon from "../../assets/icons/pin.svg?react";
+import ChevronDownIcon from "../../assets/icons/chevron-down.svg?react";
 
 // Wofür ein eigener Grund gilt: nur dieser Eintrag, diese Bewerbung, alle
 const REASON_SCOPES = ["once", "bewerbung", "alle"];
@@ -27,9 +30,10 @@ const REASON_SCOPES = ["once", "bewerbung", "alle"];
 /**
  * Seitenpanel mit dem Verlauf einer Bewerbung:
  * oben "Update hinzufügen" (Notiz/Gespräch/Mail/eigener Grund),
- * darunter die Timeline. Status-Wechsel trägt das Backend automatisch ein.
+ * darunter die Timeline. Der Status lässt sich oben über das Badge ändern;
+ * den Wechsel trägt das Backend automatisch in den Verlauf ein.
  */
-function VerlaufPanel({ bewerbung, onClose, onChanged }) {
+function VerlaufPanel({ bewerbung, onClose, onChanged, onStatusChange }) {
   const { t, i18n } = useTranslation();
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +48,9 @@ function VerlaufPanel({ bewerbung, onClose, onChanged }) {
   const [text, setText] = useState("");
   const [datum, setDatum] = useState(todayIso);
   const [saving, setSaving] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
   const textareaRef = useRef(null);
+  const statusRef = useRef(null);
 
   const bewerbungId = bewerbung.id;
   const verlaufAnzahl = bewerbung.verlauf_anzahl;
@@ -97,13 +103,31 @@ function VerlaufPanel({ bewerbung, onClose, onChanged }) {
     };
   }, [bewerbungId]);
 
+  // Escape schließt zuerst ein offenes Status-Menü, sonst das Panel
   useEffect(() => {
     const handleEscape = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      if (statusOpen) setStatusOpen(false);
+      else onClose();
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [onClose]);
+  }, [onClose, statusOpen]);
+
+  // Status-Menü bei Klick daneben schließen (auch beim Klick auf eine andere Karte)
+  useEffect(() => {
+    if (!statusOpen) return undefined;
+    const handleOutsideClick = (event) => {
+      if (!statusRef.current?.contains(event.target)) setStatusOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [statusOpen]);
+
+  const handleStatusSelect = (status) => {
+    setStatusOpen(false);
+    if (status !== bewerbung.status) onStatusChange(bewerbungId, status);
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -233,9 +257,61 @@ function VerlaufPanel({ bewerbung, onClose, onChanged }) {
         <header className="verlauf-header">
           <div className="verlauf-header-top">
             <h2 className="verlauf-title">{bewerbung.position}</h2>
-            <span className={`verlauf-status-pill status-${bewerbung.status}`}>
-              {t(`status.${bewerbung.status}`)}
-            </span>
+            {onStatusChange ? (
+              <div className="verlauf-status" ref={statusRef}>
+                <button
+                  type="button"
+                  className={`verlauf-status-pill verlauf-status-button status-${bewerbung.status}`}
+                  onClick={() => setStatusOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={statusOpen}
+                  title={t("verlauf.changeStatus")}
+                >
+                  {t(`status.${bewerbung.status}`)}
+                  <ChevronDownIcon
+                    className={`verlauf-status-chevron ${statusOpen ? "open" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {statusOpen && (
+                  <div
+                    className="dropdown-menu verlauf-status-menu"
+                    role="menu"
+                    aria-label={t("verlauf.changeStatus")}
+                  >
+                    {STATUS_ORDER.map((status) => {
+                      const isCurrent = status === bewerbung.status;
+                      const StatusIcon = STATUS_ICON_COMPONENTS[status];
+                      return (
+                        <button
+                          key={status}
+                          type="button"
+                          role="menuitem"
+                          className={`dropdown-item ${isCurrent ? "dropdown-item-current" : ""}`}
+                          onClick={() => handleStatusSelect(status)}
+                          disabled={isCurrent}
+                        >
+                          {StatusIcon && (
+                            <StatusIcon
+                              className="meta-icon"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{t(`status.${status}`)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <span
+                className={`verlauf-status-pill status-${bewerbung.status}`}
+              >
+                {t(`status.${bewerbung.status}`)}
+              </span>
+            )}
             <button
               type="button"
               className="verlauf-close"

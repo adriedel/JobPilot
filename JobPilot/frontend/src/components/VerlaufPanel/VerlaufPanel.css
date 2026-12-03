@@ -50,6 +50,48 @@
   white-space: nowrap;
 }
 
+/* ── Status ändern (Badge als Auswahlmenü) ── */
+.verlauf-status {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.verlauf-status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.verlauf-status-button:hover {
+  filter: brightness(0.96);
+}
+
+.dark-mode .verlauf-status-button:hover {
+  filter: brightness(1.15);
+}
+
+.verlauf-status-button:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.verlauf-status-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.verlauf-status-chevron.open {
+  transform: rotate(180deg);
+}
+
+.verlauf-status-menu {
+  min-width: 190px;
+}
+
 .verlauf-close {
   flex-shrink: 0;
   background: none;

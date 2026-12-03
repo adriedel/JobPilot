@@ -345,6 +345,7 @@ function App() {
               bewerbung={verlaufBewerbung}
               onClose={closeVerlauf}
               onChanged={loadBewerbungen}
+              onStatusChange={handleStatusChange}
             />
           )}
         </div>
