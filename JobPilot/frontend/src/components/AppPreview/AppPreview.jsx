@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./AppPreview.css";
 
-// Breite, in der das Dashboard im iframe gerendert wird (= max-width von .app)
+// Breite, in der das Dashboard im iframe gerendert wird (typische Laptop-Breite)
 const DESIGN_WIDTH = 1260;
 // Sichtbare Höhe des Dashboards im Fenster (unten weich ausgeblendet)
 const DESIGN_HEIGHT = 760;

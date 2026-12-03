@@ -261,7 +261,9 @@ small {
 .app {
   min-height: 100vh;
   background: var(--bg-app);
-  max-width: 1260px;
+  /* Füllt Full-HD aus; auf noch breiteren Monitoren bleibt ein Rand,
+     damit Stat-Cards und Karten nicht riesig werden. */
+  max-width: 1920px;
   margin: 0 auto;
 }
 
@@ -273,8 +275,8 @@ small {
 /* ── Bewerbungen-Grid ── */
 .bewerbungen-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 360px));
-  justify-content: start;
+  /* Karten wachsen mit, damit rechts keine Lücke bleibt */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
   padding: 0 24px 30px;
 }
