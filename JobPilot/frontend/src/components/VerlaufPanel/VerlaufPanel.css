@@ -1,6 +1,7 @@
 /* ── Verlauf-Seitenpanel ──
    Desktop: klebt rechts neben dem Karten-Grid.
-   Schmal (< 1000px): Overlay von rechts mit Backdrop. */
+   Schmal (< 1000px): Overlay von rechts mit Backdrop.
+   Handy (≤ 600px): Bottom Sheet von unten, nur so hoch wie nötig. */
 
 .verlauf-backdrop {
   display: none;
@@ -551,5 +552,42 @@
   /* Auf Touch-Geräten gibt es kein Hover */
   .verlauf-entry-delete {
     opacity: 1;
+  }
+}
+
+/* Im Dark Mode ist die normale Abdunklung auf dunklem Grund kaum sichtbar */
+@media (max-width: 999px) {
+  .dark-mode .verlauf-backdrop {
+    background: rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* ── Handy: Bottom Sheet statt Vollbild ── */
+@media (max-width: 600px) {
+  .verlauf-panel {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    border-radius: 22px 22px 0 0;
+    border-width: 1px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: verlauf-sheet-in 0.22s ease-out;
+  }
+}
+
+@keyframes verlauf-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verlauf-panel {
+    animation: none;
   }
 }
