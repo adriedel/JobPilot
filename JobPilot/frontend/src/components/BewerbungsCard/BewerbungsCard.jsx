@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./BewerbungsCard.css";
-import { STATUS } from "../../utils/constants";
+import { STATUS, STATUS_ORDER } from "../../utils/constants";
+import { STATUS_ICON_COMPONENTS } from "../../utils/statusIcons";
 import {
   formatShortDate,
   describeEntry,
@@ -9,12 +10,6 @@ import {
   noteDay,
 } from "../../utils/verlauf";
 import DeleteConfirmModal from "../DeleteConfirmModal/DeleteConfirmModal";
-import BeworbenIcon from "../../assets/icons/paperplane-applied.svg?react";
-import StufeWeiterIcon from "../../assets/icons/arrow-step-further.svg?react";
-import AngenommenIcon from "../../assets/icons/check-circle-accepted.svg?react";
-import AbgelehntIcon from "../../assets/icons/cross-circle-denied.svg?react";
-import KeineAntwortIcon from "../../assets/icons/clock-no-answer.svg?react";
-import InPlanungIcon from "../../assets/icons/plan.svg?react";
 import PencilIcon from "../../assets/icons/pencil.svg?react";
 import TrashIcon from "../../assets/icons/trash.svg?react";
 import CalendarIcon from "../../assets/icons/calendar.svg?react";
@@ -24,7 +19,6 @@ import ExternalIcon from "../../assets/icons/external.svg?react";
 import BuildingIcon from "../../assets/icons/building-1-line.svg?react";
 import GehaltIcon from "../../assets/icons/cash-coin.svg?react";
 import PinIcon from "../../assets/icons/pin.svg?react";
-import QuestionmarkIcon from "../../assets/icons/questionmark.svg?react";
 
 function isHttpUrl(value) {
   if (!value) return false;
@@ -130,26 +124,6 @@ function BewerbungsCard({
     return `${formattedSalary} ${normalizedCurrency}`;
   };
 
-  const statusOptions = [
-    STATUS.IN_PLANUNG,
-    STATUS.BEWORBEN,
-    STATUS.STUFE_WEITER,
-    STATUS.ANGENOMMEN,
-    STATUS.ABGELEHNT,
-    STATUS.KEINE_ANTWORT,
-    STATUS.UNKLAR,
-  ];
-
-  const STATUS_ICON_COMPONENTS = {
-    [STATUS.IN_PLANUNG]: InPlanungIcon,
-    [STATUS.BEWORBEN]: BeworbenIcon,
-    [STATUS.STUFE_WEITER]: StufeWeiterIcon,
-    [STATUS.ANGENOMMEN]: AngenommenIcon,
-    [STATUS.ABGELEHNT]: AbgelehntIcon,
-    [STATUS.KEINE_ANTWORT]: KeineAntwortIcon,
-    [STATUS.UNKLAR]: QuestionmarkIcon,
-  };
-
   const CurrentStatusIcon = STATUS_ICON_COMPONENTS[bewerbung.status];
 
   return (
@@ -204,7 +178,7 @@ function BewerbungsCard({
                 </button>
               )}
               <div className="dropdown-divider" />
-              {statusOptions.map((status) => {
+              {STATUS_ORDER.map((status) => {
                 const isCurrentStatus = bewerbung.status === status;
                 const StatusIcon = STATUS_ICON_COMPONENTS[status];
 
