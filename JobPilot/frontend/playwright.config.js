@@ -30,8 +30,14 @@ export default defineConfig({
 
   expect: {
     toHaveScreenshot: {
-      // Kleine Anti-Aliasing-Unterschiede tolerieren
-      maxDiffPixelRatio: 0.01,
+      // Referenzbilder entstehen immer im selben Linux-Container und sind dort
+      // pixelgenau reproduzierbar (0 Abweichung über 18 Läufe), daher streng:
+      // - threshold: erlaubte Farbabweichung pro Pixel (Standard 0.2 übersah
+      //   dunkle Farben im Dark Mode)
+      // - maxDiffPixels: absolute Zahl abweichender Pixel. Ein relativer Wert
+      //   (vorher 1 %) übersah die Farbänderung eines Icons (~50 Pixel).
+      threshold: 0.1,
+      maxDiffPixels: 20,
       animations: "disabled",
     },
   },
