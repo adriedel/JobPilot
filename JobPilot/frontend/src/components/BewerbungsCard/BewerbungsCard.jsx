@@ -83,6 +83,29 @@ function BewerbungsCard({
     setShowDeleteModal(false);
   };
 
+  const toggleVerlauf = () =>
+    isVerlaufOpen ? onCloseVerlauf?.() : onOpenVerlauf(bewerbung);
+
+  // Klick auf die Karte öffnet/schließt das Seitenpanel. Ausgenommen sind
+  // Buttons, Links und Menüs in der Karte, Klicks im Lösch-Dialog (Portal,
+  // liegt im DOM außerhalb der Karte) und markierter Text.
+  const handleCardClick = (event) => {
+    if (!onOpenVerlauf) return;
+    if (!event.currentTarget.contains(event.target)) return;
+    const interactive = "button, a, input, select, textarea, label";
+    if (event.target.closest(`${interactive}, .dropdown-menu`)) return;
+    if (window.getSelection()?.toString()) return;
+    toggleVerlauf();
+  };
+
+  const handleCardKeyDown = (event) => {
+    if (!onOpenVerlauf || event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleVerlauf();
+    }
+  };
+
   const formatSalary = (salary, currency) => {
     const normalizedSalary = `${salary || ""}`.trim();
     if (!normalizedSalary) {
@@ -131,8 +154,12 @@ function BewerbungsCard({
 
   return (
     <article
-      className={`bewerbung-card ${isVerlaufOpen ? "bewerbung-card--selected" : ""}`}
+      className={`bewerbung-card ${onOpenVerlauf ? "bewerbung-card--clickable" : ""} ${isVerlaufOpen ? "bewerbung-card--selected" : ""}`}
       onMouseLeave={() => setShowMenu(false)}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
+      tabIndex={onOpenVerlauf ? 0 : undefined}
+      aria-current={isVerlaufOpen ? "true" : undefined}
     >
       <div className="card-header">
         <div className="card-title-section">
@@ -268,9 +295,7 @@ function BewerbungsCard({
           <button
             type="button"
             className="card-history-link"
-            onClick={() =>
-              isVerlaufOpen ? onCloseVerlauf?.() : onOpenVerlauf(bewerbung)
-            }
+            onClick={toggleVerlauf}
             aria-expanded={isVerlaufOpen}
           >
             {t("card.historyCount", { count: verlaufAnzahl })}
