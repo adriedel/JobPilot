@@ -24,6 +24,9 @@ import {
   getStats,
 } from "./services/api";
 
+// Abstand der gewählten Karte zum oberen Rand – wie top des Verlauf-Panels
+const CARD_TOP_GAP = 16;
+
 function App() {
   const { t, i18n } = useTranslation();
   const [bewerbungen, setBewerbungen] = useState([]);
@@ -227,18 +230,30 @@ function App() {
   // Karten springen dann in andere Spalten/Reihen. Damit die gewählte Karte
   // nicht aus dem Blick rutscht, merken wir uns ihre Position auf dem
   // Bildschirm und scrollen nach dem Umbruch so, dass sie dort bleibt.
+  // Beim Öffnen/Wechseln wird sie danach oben ausgerichtet, bündig mit dem
+  // Panel (das mit top: 16px klebt). Ist die Seite dafür zu kurz (Karte weit
+  // unten), bekommt sie unten vorübergehend so viel Platz wie nötig.
   const verlaufIdRef = useRef(null);
   const scrollAnchorRef = useRef(null);
+  const dashboardBodyRef = useRef(null);
+  const extraSpaceRef = useRef(0);
 
-  const rememberCardPosition = (id) => {
+  const setExtraSpace = (px) => {
+    extraSpaceRef.current = px;
+    if (dashboardBodyRef.current) {
+      dashboardBodyRef.current.style.paddingBottom = px ? `${px}px` : "";
+    }
+  };
+
+  const rememberCardPosition = (id, alignTop = false) => {
     const card = document.querySelector(`[data-bewerbung-id="${id}"]`);
     scrollAnchorRef.current = card
-      ? { id, top: card.getBoundingClientRect().top }
+      ? { id, top: card.getBoundingClientRect().top, alignTop }
       : null;
   };
 
   const openVerlauf = useCallback((bewerbung) => {
-    rememberCardPosition(bewerbung.id);
+    rememberCardPosition(bewerbung.id, true);
     verlaufIdRef.current = bewerbung.id;
     setVerlaufBewerbungId(bewerbung.id);
   }, []);
@@ -254,11 +269,31 @@ function App() {
   useLayoutEffect(() => {
     const anchor = scrollAnchorRef.current;
     scrollAnchorRef.current = null;
+    // Panel auf anderem Weg zu (z. B. Bewerbung gelöscht) → Platz wieder weg
+    if (verlaufBewerbungId === null) setExtraSpace(0);
     if (!anchor) return;
     const card = document.querySelector(`[data-bewerbung-id="${anchor.id}"]`);
     if (!card) return;
     const shift = card.getBoundingClientRect().top - anchor.top;
     if (shift) window.scrollBy(0, shift);
+    if (anchor.alignTop) {
+      const target =
+        window.scrollY + card.getBoundingClientRect().top - CARD_TOP_GAP;
+      const maxScrollWithoutExtra =
+        document.documentElement.scrollHeight -
+        extraSpaceRef.current -
+        window.innerHeight;
+      setExtraSpace(Math.max(0, Math.ceil(target - maxScrollWithoutExtra)));
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollTo({
+        top: target,
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+      return;
+    }
+    setExtraSpace(0);
     // Ist die Seite dafür zu kurz, zumindest ganz ins Bild holen
     const { top, bottom } = card.getBoundingClientRect();
     if (top < 0 || bottom > window.innerHeight) {
@@ -362,6 +397,7 @@ function App() {
         </div>
 
         <div
+          ref={dashboardBodyRef}
           className={`dashboard-body ${verlaufBewerbung ? "dashboard-body--with-panel" : ""}`}
         >
           <section className="bewerbungen-grid">
