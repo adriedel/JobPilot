@@ -1060,11 +1060,21 @@ app.delete(
         .json({ error: "Eigener Account kann nicht gelöscht werden" });
     }
     try {
-      const result = await pool.query("DELETE FROM users WHERE id = $1", [
-        targetId,
-      ]);
+      const result = await pool.query(
+        "DELETE FROM users WHERE id = $1 RETURNING profile_image_url",
+        [targetId],
+      );
       if (result.rowCount === 0)
         return res.status(404).json({ error: "User nicht gefunden" });
+      // Profilbild mitlöschen, sonst bliebe es öffentlich abrufbar (DSGVO).
+      // Der User ist schon weg – ein Cloudinary-Fehler wird nur geloggt.
+      if (cloudinaryConfigured && result.rows[0].profile_image_url) {
+        await cloudinary.uploader
+          .destroy(avatarPublicId(targetId))
+          .catch((err) =>
+            console.error("Profilbild konnte nicht gelöscht werden:", err),
+          );
+      }
       res.json({ message: "User gelöscht" });
     } catch (err) {
       serverError(res, err);
