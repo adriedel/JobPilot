@@ -34,12 +34,31 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+// Ohne Zugangsdaten wirft das SDK "Must supply api_key" → bisher nur ein
+// nichtssagender 500er. So bekommt man eine klare Meldung (z. B. lokal).
+const cloudinaryConfigured = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+  process.env.CLOUDINARY_API_KEY &&
+  process.env.CLOUDINARY_API_SECRET,
+);
+if (!cloudinaryConfigured) {
+  console.warn(
+    "CLOUDINARY_* nicht gesetzt – Profilbild-Upload ist deaktiviert.",
+  );
+}
+
+// Eigener Ordner pro Umgebung (z. B. "avatars-staging"): Staging und Produktion
+// haben getrennte Datenbanken mit denselben User-IDs – im selben Ordner würden
+// sie sich gegenseitig die Bilder überschreiben bzw. löschen.
+const AVATAR_FOLDER = process.env.CLOUDINARY_FOLDER || "avatars";
+const avatarPublicId = (userId) => `${AVATAR_FOLDER}/user_${userId}`;
+
 const uploadToCloudinary = (buffer, publicId) =>
   new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         public_id: publicId,
-        folder: "avatars",
+        folder: AVATAR_FOLDER,
         overwrite: true,
         resource_type: "image",
         transformation: [
@@ -223,6 +242,12 @@ app.post(
     if (!req.file) {
       return res.status(400).json({ error: "Kein Bild hochgeladen" });
     }
+    if (!cloudinaryConfigured) {
+      return res.status(503).json({
+        error:
+          "Bild-Upload ist auf diesem Server nicht eingerichtet (Cloudinary fehlt)",
+      });
+    }
     try {
       const cloudResult = await uploadToCloudinary(
         req.file.buffer,
@@ -242,7 +267,9 @@ app.post(
 // Delete profile image (PROTECTED)
 app.delete("/api/auth/profile/image", authenticateToken, async (req, res) => {
   try {
-    await cloudinary.uploader.destroy(`avatars/user_${req.userId}`);
+    if (cloudinaryConfigured) {
+      await cloudinary.uploader.destroy(avatarPublicId(req.userId));
+    }
     await pool.query(
       "UPDATE users SET profile_image_url = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
       [req.userId],
@@ -1033,11 +1060,21 @@ app.delete(
         .json({ error: "Eigener Account kann nicht gelöscht werden" });
     }
     try {
-      const result = await pool.query("DELETE FROM users WHERE id = $1", [
-        targetId,
-      ]);
+      const result = await pool.query(
+        "DELETE FROM users WHERE id = $1 RETURNING profile_image_url",
+        [targetId],
+      );
       if (result.rowCount === 0)
         return res.status(404).json({ error: "User nicht gefunden" });
+      // Profilbild mitlöschen, sonst bliebe es öffentlich abrufbar (DSGVO).
+      // Der User ist schon weg – ein Cloudinary-Fehler wird nur geloggt.
+      if (cloudinaryConfigured && result.rows[0].profile_image_url) {
+        await cloudinary.uploader
+          .destroy(avatarPublicId(targetId))
+          .catch((err) =>
+            console.error("Profilbild konnte nicht gelöscht werden:", err),
+          );
+      }
       res.json({ message: "User gelöscht" });
     } catch (err) {
       serverError(res, err);

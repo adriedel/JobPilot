@@ -96,15 +96,16 @@ _New → Web Service_ → gleiches Repo, dieselben Einstellungen wie das Produkt
 
 Environment Variables:
 
-| Variable                       | Wert                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                 | Neon-Connection-String aus Schritt 1                                                  |
-| `JWT_SECRET`                   | **neuer** zufälliger Wert (nicht der von Produktion!)                                 |
-| `FRONTEND_URL`                 | `https://staging.bewerbungstracker.com` (für Links in E-Mails)                        |
-| `FRONTEND_URLS`                | `https://staging.bewerbungstracker.com`                                               |
-| `FRONTEND_ORIGIN_REGEX`        | `^https://jobpilot-[a-z0-9-]+-adriedels-projects\.vercel\.app$` (erlaubt PR-Previews) |
-| `RESEND_API_KEY`, `FROM_EMAIL` | wie Produktion (damit Registrierung/Passwort-Reset testbar sind)                      |
-| `CLOUDINARY_*`                 | wie Produktion (oder eigener Cloudinary-Account)                                      |
+| Variable                       | Wert                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | Neon-Connection-String aus Schritt 1                                                                 |
+| `JWT_SECRET`                   | **neuer** zufälliger Wert (nicht der von Produktion!)                                                |
+| `FRONTEND_URL`                 | `https://staging.bewerbungstracker.com` (für Links in E-Mails)                                       |
+| `FRONTEND_URLS`                | `https://staging.bewerbungstracker.com`                                                              |
+| `FRONTEND_ORIGIN_REGEX`        | `^https://jobpilot-[a-z0-9-]+-adriedels-projects\.vercel\.app$` (erlaubt PR-Previews)                |
+| `RESEND_API_KEY`, `FROM_EMAIL` | wie Produktion (damit Registrierung/Passwort-Reset testbar sind)                                     |
+| `CLOUDINARY_*`                 | wie Produktion (oder eigener Cloudinary-Account)                                                     |
+| `CLOUDINARY_FOLDER`            | `avatars-staging` (Pflicht bei gleichem Account wie Produktion, sonst überschreiben sich die Bilder) |
 
 Danach im Browser `https://jobpilot-backend-staging.onrender.com/health` öffnen → `{"status":"ok"}`.
 
