@@ -101,6 +101,42 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* ── Große Bildschirme: Karten wachsen proportional mit ──
+   Bis ca. 1280px gelten die festen Größen oben. Darüber skalieren Icon,
+   Zahl, Text und Abstände mit der Breite der Reihe (cqi = 1 % davon),
+   damit die Karten ihr Seitenverhältnis behalten statt flach zu werden. */
+@media (min-width: 1025px) {
+  .stats-container {
+    container-type: inline-size;
+  }
+
+  .stat-card {
+    padding: max(1.5rem, 1.95cqi);
+    gap: max(0.5rem, 0.65cqi);
+    border-radius: max(16px, 1.3cqi);
+  }
+
+  .stat-icon {
+    width: max(48px, 3.9cqi);
+    height: max(48px, 3.9cqi);
+    border-radius: max(12px, 0.97cqi);
+    margin-bottom: max(10px, 0.81cqi);
+  }
+
+  .stat-icon svg {
+    width: max(28px, 2.27cqi);
+    height: max(28px, 2.27cqi);
+  }
+
+  .stat-number {
+    font-size: max(2rem, 2.6cqi);
+  }
+
+  .stat-label {
+    font-size: max(0.875rem, 0.95cqi);
+  }
+}
+
 /* ── Mobile ── */
 @media (max-width: 1024px) {
   .stats-container {
