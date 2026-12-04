@@ -13,7 +13,7 @@ import SearchBar from "./components/SearchBar/SearchBar";
 import BewerbungsCard from "./components/BewerbungsCard/BewerbungsCard";
 import BewerbungsModal from "./components/BewerbungsModal/BewerbungsModal";
 import VerlaufPanel from "./components/VerlaufPanel/VerlaufPanel";
-import { STATUS, STATUS_ORDER } from "./utils/constants";
+import { STATUS, STATUS_ORDER, DEMO_MODE } from "./utils/constants";
 import { subscribeToBewerbungenChanges } from "./utils/syncBus";
 
 import {
@@ -73,8 +73,10 @@ function App() {
   };
 
   // Der gespeicherte User kann veraltet sein (z. B. Avatar auf einem anderen
-  // Gerät geändert) – einmal frisch vom Server holen.
+  // Gerät geändert) – einmal frisch vom Server holen. Im Demo-Modus gibt es
+  // keinen Server; dort bleibt der lokale User unverändert.
   useEffect(() => {
+    if (DEMO_MODE) return;
     getCurrentUser()
       .then((fresh) => {
         setUser(fresh);
