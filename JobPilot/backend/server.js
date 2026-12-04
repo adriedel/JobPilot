@@ -47,12 +47,18 @@ if (!cloudinaryConfigured) {
   );
 }
 
+// Eigener Ordner pro Umgebung (z. B. "avatars-staging"): Staging und Produktion
+// haben getrennte Datenbanken mit denselben User-IDs – im selben Ordner würden
+// sie sich gegenseitig die Bilder überschreiben bzw. löschen.
+const AVATAR_FOLDER = process.env.CLOUDINARY_FOLDER || "avatars";
+const avatarPublicId = (userId) => `${AVATAR_FOLDER}/user_${userId}`;
+
 const uploadToCloudinary = (buffer, publicId) =>
   new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         public_id: publicId,
-        folder: "avatars",
+        folder: AVATAR_FOLDER,
         overwrite: true,
         resource_type: "image",
         transformation: [
@@ -262,7 +268,7 @@ app.post(
 app.delete("/api/auth/profile/image", authenticateToken, async (req, res) => {
   try {
     if (cloudinaryConfigured) {
-      await cloudinary.uploader.destroy(`avatars/user_${req.userId}`);
+      await cloudinary.uploader.destroy(avatarPublicId(req.userId));
     }
     await pool.query(
       "UPDATE users SET profile_image_url = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
