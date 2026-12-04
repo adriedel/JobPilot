@@ -34,6 +34,19 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+// Ohne Zugangsdaten wirft das SDK "Must supply api_key" → bisher nur ein
+// nichtssagender 500er. So bekommt man eine klare Meldung (z. B. lokal).
+const cloudinaryConfigured = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+  process.env.CLOUDINARY_API_KEY &&
+  process.env.CLOUDINARY_API_SECRET,
+);
+if (!cloudinaryConfigured) {
+  console.warn(
+    "CLOUDINARY_* nicht gesetzt – Profilbild-Upload ist deaktiviert.",
+  );
+}
+
 const uploadToCloudinary = (buffer, publicId) =>
   new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -223,6 +236,12 @@ app.post(
     if (!req.file) {
       return res.status(400).json({ error: "Kein Bild hochgeladen" });
     }
+    if (!cloudinaryConfigured) {
+      return res.status(503).json({
+        error:
+          "Bild-Upload ist auf diesem Server nicht eingerichtet (Cloudinary fehlt)",
+      });
+    }
     try {
       const cloudResult = await uploadToCloudinary(
         req.file.buffer,
@@ -242,7 +261,9 @@ app.post(
 // Delete profile image (PROTECTED)
 app.delete("/api/auth/profile/image", authenticateToken, async (req, res) => {
   try {
-    await cloudinary.uploader.destroy(`avatars/user_${req.userId}`);
+    if (cloudinaryConfigured) {
+      await cloudinary.uploader.destroy(`avatars/user_${req.userId}`);
+    }
     await pool.query(
       "UPDATE users SET profile_image_url = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $1",
       [req.userId],

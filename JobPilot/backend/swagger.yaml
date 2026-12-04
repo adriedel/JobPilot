@@ -354,6 +354,8 @@ paths:
           description: Aktualisierter Benutzer mit neuer profile_image_url
         "400":
           description: Kein Bild hochgeladen oder ungültiges Format
+        "503":
+          description: Cloudinary ist auf diesem Server nicht konfiguriert
     delete:
       tags:
         - Profil
