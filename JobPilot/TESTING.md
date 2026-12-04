@@ -137,12 +137,12 @@ Dafür im Render-Staging-Service zwei Env-Variablen setzen:
 | `SEED_DEMO_DATA` | `true`                                            |
 | `SEED_PASSWORD`  | Passwort für alle Test-Accounts (mind. 8 Zeichen) |
 
-| Account               | Inhalt                                   | Wofür                                              |
-| --------------------- | ---------------------------------------- | -------------------------------------------------- |
-| `demo@jobpilot.test`  | 12 Bewerbungen, alle Status, 3 Währungen | normales Durchklicken, Filter, PDF-Export          |
-| `leer@jobpilot.test`  | keine Bewerbungen                        | Empty State, erste Bewerbung anlegen               |
-| `admin@jobpilot.test` | Rolle **admin**, 2 Bewerbungen           | Admin-Seite                                        |
-| `e2e@jobpilot.test`   | keine Bewerbungen                        | automatische Smoke-Tests (nicht von Hand benutzen) |
+| Account               | Inhalt                                                                                                                            | Wofür                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `demo@jobpilot.test`  | ~100 realistische Bewerbungen aus dem letzten halben Jahr mit Verlauf (Gespräche, Mails, Statuswechsel), alle Status, 3 Währungen | Alltag mit vielen Bewerbungen: Durchklicken, Filter, Sortierung, Verlauf, PDF-Export |
+| `leer@jobpilot.test`  | keine Bewerbungen                                                                                                                 | Empty State, erste Bewerbung anlegen                                                 |
+| `admin@jobpilot.test` | Rolle **admin**, 2 Bewerbungen                                                                                                    | Admin-Seite                                                                          |
+| `e2e@jobpilot.test`   | keine Bewerbungen                                                                                                                 | automatische Smoke-Tests (nicht von Hand benutzen)                                   |
 
 Alle Accounts sind bereits verifiziert, es werden keine E-Mails verschickt.
 
@@ -151,6 +151,7 @@ Alle Accounts sind bereits verifiziert, es werden keine E-Mails verschickt.
 - **Zurücksetzen:** `SEED_DEMO_DATA` auf `reset` stellen → Render startet neu und setzt die vier
   Accounts (Passwort, Rolle, Bewerbungen) auf den Ausgangszustand. **Danach wieder auf `true` stellen**,
   sonst wird bei jedem Neustart (auch nach dem Aufwachen der Free-Instanz) zurückgesetzt.
+- **Lokal zurücksetzen** (z. B. um neue Demo-Daten zu bekommen): `docker compose exec backend npm run seed -- --reset`
 - Eigene, normal registrierte Accounts werden nie angefasst.
 - **Auf Produktion niemals setzen.**
 
