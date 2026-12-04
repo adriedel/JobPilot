@@ -23,6 +23,7 @@ import {
   deleteBewerbung,
   getStats,
 } from "./services/api";
+import { getCurrentUser } from "./services/auth";
 
 // Abstand der gewählten Karte zum oberen Rand – wie top des Verlauf-Panels
 const CARD_TOP_GAP = 16;
@@ -70,6 +71,17 @@ function App() {
     setUser(updatedUser);
     localStorage.setItem("user", JSON.stringify(updatedUser));
   };
+
+  // Der gespeicherte User kann veraltet sein (z. B. Avatar auf einem anderen
+  // Gerät geändert) – einmal frisch vom Server holen.
+  useEffect(() => {
+    getCurrentUser()
+      .then((fresh) => {
+        setUser(fresh);
+        localStorage.setItem("user", JSON.stringify(fresh));
+      })
+      .catch(() => {});
+  }, []);
 
   const [formData, setFormData] = useState({
     position: "",
