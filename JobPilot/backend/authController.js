@@ -9,6 +9,16 @@ const {
 
 const { signToken } = require("./authMiddleware");
 
+/** avatar_config liegt als JSON-Text in der DB; kaputte Werte → null. */
+function parseAvatarConfig(value) {
+  if (typeof value !== "string") return value ?? null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
 function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
@@ -127,7 +137,7 @@ async function login(req, res) {
 
   try {
     const result = await pool.query(
-      "SELECT id, email, password_hash, name, role, email_verified_at, token_version FROM users WHERE email = $1",
+      "SELECT id, email, password_hash, name, role, email_verified_at, token_version, profile_image_url, avatar_config, created_at FROM users WHERE email = $1",
       [email.toLowerCase()],
     );
 
@@ -153,6 +163,8 @@ async function login(req, res) {
 
     const token = signToken(user);
 
+    // Gleiche Felder wie /auth/me – das Frontend legt dieses Objekt in den
+    // localStorage, sonst zeigt der Header bis zum nächsten /me den Standard-Avatar.
     res.json({
       message: "Login erfolgreich",
       token,
@@ -161,6 +173,9 @@ async function login(req, res) {
         email: user.email,
         name: user.name,
         role: user.role,
+        profile_image_url: user.profile_image_url,
+        avatar_config: parseAvatarConfig(user.avatar_config),
+        created_at: user.created_at,
       },
     });
   } catch (err) {
@@ -376,13 +391,7 @@ async function getCurrentUser(req, res) {
     }
 
     const user = result.rows[0];
-    if (user.avatar_config && typeof user.avatar_config === "string") {
-      try {
-        user.avatar_config = JSON.parse(user.avatar_config);
-      } catch {
-        user.avatar_config = null;
-      }
-    }
+    user.avatar_config = parseAvatarConfig(user.avatar_config);
     res.json({ user });
   } catch (err) {
     console.error("Get user error:", err);
