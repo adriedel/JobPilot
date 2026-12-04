@@ -5,16 +5,12 @@ import "./BewerbungsModal.css";
 import {
   STATUS,
   STATUS_LABELS,
+  STATUS_ORDER,
   BEWERBUNGSARTEN,
   WAEHRUNGEN,
   WAEHRUNG_LABELS,
 } from "../../utils/constants";
-import BeworbenIcon from "../../assets/icons/paperplane-applied.svg?react";
-import StufeWeiterIcon from "../../assets/icons/arrow-step-further.svg?react";
-import AngenommenIcon from "../../assets/icons/check-circle-accepted.svg?react";
-import AbgelehntIcon from "../../assets/icons/cross-circle-denied.svg?react";
-import KeineAntwortIcon from "../../assets/icons/clock-no-answer.svg?react";
-import InPlanungIcon from "../../assets/icons/plan.svg?react";
+import { STATUS_ICON_COMPONENTS } from "../../utils/statusIcons";
 import ChevronDownIcon from "../../assets/icons/chevron-down.svg?react";
 
 function BewerbungsModal({
@@ -82,24 +78,6 @@ function BewerbungsModal({
     e.preventDefault();
     resetDropdowns();
     onSubmit();
-  };
-
-  const statusOptions = [
-    STATUS.IN_PLANUNG,
-    STATUS.BEWORBEN,
-    STATUS.STUFE_WEITER,
-    STATUS.ANGENOMMEN,
-    STATUS.ABGELEHNT,
-    STATUS.KEINE_ANTWORT,
-  ];
-
-  const STATUS_ICON_COMPONENTS = {
-    [STATUS.IN_PLANUNG]: InPlanungIcon,
-    [STATUS.BEWORBEN]: BeworbenIcon,
-    [STATUS.STUFE_WEITER]: StufeWeiterIcon,
-    [STATUS.ANGENOMMEN]: AngenommenIcon,
-    [STATUS.ABGELEHNT]: AbgelehntIcon,
-    [STATUS.KEINE_ANTWORT]: KeineAntwortIcon,
   };
 
   if (!isOpen || !formData) return null;
@@ -221,7 +199,7 @@ function BewerbungsModal({
                     role="listbox"
                     aria-label={t("modal.status")}
                   >
-                    {statusOptions.map((status) => {
+                    {STATUS_ORDER.map((status) => {
                       const isSelected = selectedStatus === status;
                       const OptionStatusIcon = STATUS_ICON_COMPONENTS[status];
 
@@ -282,7 +260,9 @@ function BewerbungsModal({
                   aria-expanded={isBewerbungsartOpen}
                 >
                   <span className="custom-select-value">
-                    {t(`applicationMethod.${(formData.bewerbungsart || BEWERBUNGSARTEN[0]).toLowerCase()}`)}
+                    {t(
+                      `applicationMethod.${(formData.bewerbungsart || BEWERBUNGSARTEN[0]).toLowerCase()}`,
+                    )}
                   </span>
                   <ChevronDownIcon
                     className={`custom-select-chevron ${isBewerbungsartOpen ? "open" : ""}`}
@@ -309,7 +289,9 @@ function BewerbungsModal({
                           role="option"
                           aria-selected={isSelected}
                         >
-                          <span>{t(`applicationMethod.${art.toLowerCase()}`)}</span>
+                          <span>
+                            {t(`applicationMethod.${art.toLowerCase()}`)}
+                          </span>
                           {isSelected ? (
                             <span className="custom-select-check">✓</span>
                           ) : null}

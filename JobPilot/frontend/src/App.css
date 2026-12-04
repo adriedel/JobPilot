@@ -37,6 +37,7 @@
   --status-angenommen-bg: #d1fae5;
   --status-abgelehnt-bg: #fee2e2;
   --status-keine_antwort-bg: #f3f4f6;
+  --status-unklar-bg: #e0e7ff;
   --status-in-planung-bg: #f3e8ff;
 
   /* Status – Rahmen */
@@ -45,6 +46,7 @@
   --status-angenommen-border: #6ee7b7;
   --status-abgelehnt-border: #fca5a5;
   --status-keine_antwort-border: #e5e7eb;
+  --status-unklar-border: #6366f1;
   --status-in-planung-border: #d8b4fe;
 
   /* Status – Akzentfarben (Kacheln / Text) */
@@ -53,6 +55,7 @@
   --status-angenommen-accent: #10b981;
   --status-abgelehnt-accent: #ef4444;
   --status-keine_antwort-accent: #9ca3af;
+  --status-unklar-accent: #3730a3;
   --status-in-planung-accent: #a855f7;
 
   /* Shadows */
@@ -61,10 +64,10 @@
   --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.2);
 
   /* Danger / Destructive Actions (Logout, Löschen) */
-  --danger: #dc2626;          /* Haupt-Rot — Schrift & Gradient-Ende */
-  --danger-light: #ef4444;    /* Hell-Rot — Gradient-Start */
-  --danger-bg: #fef2f2;       /* Sehr heller Rot-Hintergrund — Hover-Fläche */
-  --danger-border: #fecaca;   /* Heller Rot-Rahmen — Standard-Zustand bei Danger-Items */
+  --danger: #dc2626; /* Haupt-Rot — Schrift & Gradient-Ende */
+  --danger-light: #ef4444; /* Hell-Rot — Gradient-Start */
+  --danger-bg: #fef2f2; /* Sehr heller Rot-Hintergrund — Hover-Fläche */
+  --danger-border: #fecaca; /* Heller Rot-Rahmen — Standard-Zustand bei Danger-Items */
   --danger-shadow: rgba(220, 38, 38, 0.18); /* Schatten für Danger-Buttons */
 }
 
@@ -103,6 +106,7 @@
   --status-angenommen-bg: rgba(16, 185, 129, 0.15);
   --status-abgelehnt-bg: rgba(239, 68, 68, 0.15);
   --status-keine_antwort-bg: rgba(156, 163, 175, 0.15);
+  --status-unklar-bg: rgba(67, 56, 202, 0.25);
   --status-in-planung-bg: rgba(168, 85, 247, 0.15);
   /* Status – Rahmen (gedämpft) */
   --status-beworben-border: rgba(59, 130, 246, 0.4);
@@ -110,6 +114,7 @@
   --status-angenommen-border: rgba(16, 185, 129, 0.4);
   --status-abgelehnt-border: rgba(239, 68, 68, 0.4);
   --status-keine_antwort-border: rgba(156, 163, 175, 0.4);
+  --status-unklar-border: rgba(99, 102, 241, 0.55);
   --status-in-planung-border: rgba(168, 85, 247, 0.4);
   /* Status – Akzentfarben (heller im Dark Mode) */
   --status-beworben-accent: #93c5fd;
@@ -117,6 +122,7 @@
   --status-angenommen-accent: #6ee7b7;
   --status-abgelehnt-accent: #fca5a5;
   --status-keine_antwort-accent: #94a3b8;
+  --status-unklar-accent: #c7d2fe;
   --status-in-planung-accent: #d8b4fe;
 
   /* Shadows */
@@ -255,7 +261,9 @@ small {
 .app {
   min-height: 100vh;
   background: var(--bg-app);
-  max-width: 1260px;
+  /* Füllt Full-HD aus; auf noch breiteren Monitoren bleibt ein Rand,
+     damit Stat-Cards und Karten nicht riesig werden. */
+  max-width: 1920px;
   margin: 0 auto;
 }
 
@@ -267,8 +275,8 @@ small {
 /* ── Bewerbungen-Grid ── */
 .bewerbungen-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 360px));
-  justify-content: start;
+  /* Karten wachsen mit, damit rechts keine Lücke bleibt */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
   padding: 0 24px 30px;
 }

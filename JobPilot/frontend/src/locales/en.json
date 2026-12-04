@@ -78,7 +78,8 @@
     "stufe_weiter": "Next Round",
     "angenommen": "Accepted",
     "abgelehnt": "Rejected",
-    "keine_antwort": "No Response"
+    "keine_antwort": "No Response",
+    "unklar": "Unclear"
   },
   "messages": {
     "loading": "Loading...",
@@ -295,6 +296,7 @@
   "verlauf": {
     "title": "History",
     "close": "Close history",
+    "changeStatus": "Change status",
     "addUpdate": "Add update",
     "placeholder": "What happened? For example: call with HR, feedback by Friday",
     "date": "Date",

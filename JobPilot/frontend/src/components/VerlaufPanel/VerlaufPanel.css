@@ -1,6 +1,7 @@
 /* ── Verlauf-Seitenpanel ──
    Desktop: klebt rechts neben dem Karten-Grid.
-   Schmal (< 1000px): Overlay von rechts mit Backdrop. */
+   Schmal (< 1000px): Overlay von rechts mit Backdrop.
+   Handy (≤ 600px): Bottom Sheet von unten, nur so hoch wie nötig. */
 
 .verlauf-backdrop {
   display: none;
@@ -48,6 +49,48 @@
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* ── Status ändern (Badge als Auswahlmenü) ── */
+.verlauf-status {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.verlauf-status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.verlauf-status-button:hover {
+  filter: brightness(0.96);
+}
+
+.dark-mode .verlauf-status-button:hover {
+  filter: brightness(1.15);
+}
+
+.verlauf-status-button:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.verlauf-status-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.verlauf-status-chevron.open {
+  transform: rotate(180deg);
+}
+
+.verlauf-status-menu {
+  min-width: 190px;
 }
 
 .verlauf-close {
@@ -509,5 +552,42 @@
   /* Auf Touch-Geräten gibt es kein Hover */
   .verlauf-entry-delete {
     opacity: 1;
+  }
+}
+
+/* Im Dark Mode ist die normale Abdunklung auf dunklem Grund kaum sichtbar */
+@media (max-width: 999px) {
+  .dark-mode .verlauf-backdrop {
+    background: rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* ── Handy: Bottom Sheet statt Vollbild ── */
+@media (max-width: 600px) {
+  .verlauf-panel {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    border-radius: 22px 22px 0 0;
+    border-width: 1px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: verlauf-sheet-in 0.22s ease-out;
+  }
+}
+
+@keyframes verlauf-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verlauf-panel {
+    animation: none;
   }
 }

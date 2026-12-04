@@ -30,8 +30,14 @@ export default defineConfig({
 
   expect: {
     toHaveScreenshot: {
-      // Kleine Anti-Aliasing-Unterschiede tolerieren
-      maxDiffPixelRatio: 0.01,
+      // Referenzbilder entstehen immer im selben Linux-Container und sind dort
+      // pixelgenau reproduzierbar (0 Abweichung über 18 Läufe), daher streng:
+      // - threshold: erlaubte Farbabweichung pro Pixel (Standard 0.2 übersah
+      //   dunkle Farben im Dark Mode)
+      // - maxDiffPixels: absolute Zahl abweichender Pixel. Ein relativer Wert
+      //   (vorher 1 %) übersah die Farbänderung eines Icons (~50 Pixel).
+      threshold: 0.1,
+      maxDiffPixels: 20,
       animations: "disabled",
     },
   },
@@ -52,7 +58,8 @@ export default defineConfig({
     // (Vercel → Settings → Deployment Protection → Protection Bypass for Automation)
     extraHTTPHeaders: process.env.VERCEL_AUTOMATION_BYPASS_SECRET
       ? {
-          "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+          "x-vercel-protection-bypass":
+            process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
           "x-vercel-set-bypass-cookie": "true",
         }
       : undefined,
@@ -61,7 +68,10 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+      },
     },
     {
       name: "mobile",

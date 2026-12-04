@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./BewerbungsCard.css";
-import { STATUS } from "../../utils/constants";
+import { STATUS, STATUS_ORDER } from "../../utils/constants";
+import { STATUS_ICON_COMPONENTS } from "../../utils/statusIcons";
 import {
   formatShortDate,
   describeEntry,
@@ -9,12 +10,6 @@ import {
   noteDay,
 } from "../../utils/verlauf";
 import DeleteConfirmModal from "../DeleteConfirmModal/DeleteConfirmModal";
-import BeworbenIcon from "../../assets/icons/paperplane-applied.svg?react";
-import StufeWeiterIcon from "../../assets/icons/arrow-step-further.svg?react";
-import AngenommenIcon from "../../assets/icons/check-circle-accepted.svg?react";
-import AbgelehntIcon from "../../assets/icons/cross-circle-denied.svg?react";
-import KeineAntwortIcon from "../../assets/icons/clock-no-answer.svg?react";
-import InPlanungIcon from "../../assets/icons/plan.svg?react";
 import PencilIcon from "../../assets/icons/pencil.svg?react";
 import TrashIcon from "../../assets/icons/trash.svg?react";
 import CalendarIcon from "../../assets/icons/calendar.svg?react";
@@ -82,6 +77,29 @@ function BewerbungsCard({
     setShowDeleteModal(false);
   };
 
+  const toggleVerlauf = () =>
+    isVerlaufOpen ? onCloseVerlauf?.() : onOpenVerlauf(bewerbung);
+
+  // Klick auf die Karte öffnet/schließt das Seitenpanel. Ausgenommen sind
+  // Buttons, Links und Menüs in der Karte, Klicks im Lösch-Dialog (Portal,
+  // liegt im DOM außerhalb der Karte) und markierter Text.
+  const handleCardClick = (event) => {
+    if (!onOpenVerlauf) return;
+    if (!event.currentTarget.contains(event.target)) return;
+    const interactive = "button, a, input, select, textarea, label";
+    if (event.target.closest(`${interactive}, .dropdown-menu`)) return;
+    if (window.getSelection()?.toString()) return;
+    toggleVerlauf();
+  };
+
+  const handleCardKeyDown = (event) => {
+    if (!onOpenVerlauf || event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleVerlauf();
+    }
+  };
+
   const formatSalary = (salary, currency) => {
     const normalizedSalary = `${salary || ""}`.trim();
     if (!normalizedSalary) {
@@ -106,30 +124,17 @@ function BewerbungsCard({
     return `${formattedSalary} ${normalizedCurrency}`;
   };
 
-  const statusOptions = [
-    STATUS.IN_PLANUNG,
-    STATUS.BEWORBEN,
-    STATUS.STUFE_WEITER,
-    STATUS.ANGENOMMEN,
-    STATUS.ABGELEHNT,
-    STATUS.KEINE_ANTWORT,
-  ];
-
-  const STATUS_ICON_COMPONENTS = {
-    [STATUS.IN_PLANUNG]: InPlanungIcon,
-    [STATUS.BEWORBEN]: BeworbenIcon,
-    [STATUS.STUFE_WEITER]: StufeWeiterIcon,
-    [STATUS.ANGENOMMEN]: AngenommenIcon,
-    [STATUS.ABGELEHNT]: AbgelehntIcon,
-    [STATUS.KEINE_ANTWORT]: KeineAntwortIcon,
-  };
-
   const CurrentStatusIcon = STATUS_ICON_COMPONENTS[bewerbung.status];
 
   return (
     <article
-      className={`bewerbung-card ${isVerlaufOpen ? "bewerbung-card--selected" : ""}`}
+      className={`bewerbung-card ${onOpenVerlauf ? "bewerbung-card--clickable" : ""} ${isVerlaufOpen ? "bewerbung-card--selected" : ""}`}
       onMouseLeave={() => setShowMenu(false)}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
+      tabIndex={onOpenVerlauf ? 0 : undefined}
+      aria-current={isVerlaufOpen ? "true" : undefined}
+      data-bewerbung-id={bewerbung.id}
     >
       <div className="card-header">
         <div className="card-title-section">
@@ -153,7 +158,10 @@ function BewerbungsCard({
             <div className="dropdown-menu">
               <button
                 className="dropdown-item"
-                onClick={() => { setShowMenu(false); onEdit(bewerbung); }}
+                onClick={() => {
+                  setShowMenu(false);
+                  onEdit(bewerbung);
+                }}
               >
                 <PencilIcon className="meta-icon" aria-hidden="true" />
                 <span>{t("card.edit")}</span>
@@ -171,7 +179,7 @@ function BewerbungsCard({
                 </button>
               )}
               <div className="dropdown-divider" />
-              {statusOptions.map((status) => {
+              {STATUS_ORDER.map((status) => {
                 const isCurrentStatus = bewerbung.status === status;
                 const StatusIcon = STATUS_ICON_COMPONENTS[status];
 
@@ -262,9 +270,7 @@ function BewerbungsCard({
           <button
             type="button"
             className="card-history-link"
-            onClick={() =>
-              isVerlaufOpen ? onCloseVerlauf?.() : onOpenVerlauf(bewerbung)
-            }
+            onClick={toggleVerlauf}
             aria-expanded={isVerlaufOpen}
           >
             {t("card.historyCount", { count: verlaufAnzahl })}

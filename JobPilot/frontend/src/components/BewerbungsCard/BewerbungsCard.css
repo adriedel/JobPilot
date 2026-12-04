@@ -21,6 +21,16 @@
   z-index: 1;
 }
 
+/* Klick auf die Karte öffnet das Seitenpanel */
+.bewerbung-card--clickable {
+  cursor: pointer;
+}
+
+.bewerbung-card--clickable:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
 /* ── Header (Titel + Menü) ── */
 .card-header {
   display: flex;
@@ -212,6 +222,11 @@
   border: 1px solid var(--status-keine_antwort-border);
   color: var(--status-keine_antwort-accent);
 }
+.status-unklar {
+  background: var(--status-unklar-bg);
+  border: 1px solid var(--status-unklar-border);
+  color: var(--status-unklar-accent);
+}
 
 .status-in_planung {
   background: var(--status-in-planung-bg);
@@ -292,12 +307,16 @@
 /* ── Verlauf ── */
 .bewerbung-card--selected {
   border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue), var(--shadow-card);
+  box-shadow:
+    0 0 0 1px var(--blue),
+    var(--shadow-card);
 }
 
 .dark-mode .bewerbung-card--selected {
   border-color: var(--link-color);
-  box-shadow: 0 0 0 1px var(--link-color), var(--shadow-card);
+  box-shadow:
+    0 0 0 1px var(--link-color),
+    var(--shadow-card);
 }
 
 .card-entry-meta {

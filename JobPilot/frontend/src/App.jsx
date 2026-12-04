@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import Header from "./components/Header/header";
@@ -17,6 +23,13 @@ import {
   deleteBewerbung,
   getStats,
 } from "./services/api";
+
+// Abstand der gewählten Karte zum oberen Rand – wie top des Verlauf-Panels
+const CARD_TOP_GAP = 16;
+// Etwas Luft unter der gewählten Karte, wenn sie ins Bild gescrollt wird
+const CARD_BOTTOM_GAP = 24;
+// Ab hier steht das Panel neben den Karten (siehe App.css)
+const SIDE_PANEL_QUERY = "(min-width: 1000px)";
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -216,10 +229,92 @@ function App() {
 
   // Verlauf-Panel: per ID merken, damit es nach dem Neuladen die aktuellen
   // Daten zeigt und sich schließt, falls die Bewerbung gelöscht wurde.
+  //
+  // Öffnen/Schließen ändert die Breite des Karten-Grids (Panel daneben), die
+  // Karten springen dann in andere Spalten/Reihen. Damit die gewählte Karte
+  // nicht aus dem Blick rutscht, merken wir uns ihre Position auf dem
+  // Bildschirm und scrollen nach dem Umbruch so, dass sie dort bleibt.
+  // Beim Öffnen/Wechseln wird sie danach ganz ins Bild geholt:
+  // - Desktop (Panel daneben): nur so weit scrollen wie nötig, damit die
+  //   Karte mit etwas Abstand unten komplett sichtbar ist.
+  // - Kleinere Bildschirme (Panel liegt darüber): oben ausrichten, damit sie
+  //   nicht vom Panel verdeckt wird. Ist die Seite dafür zu kurz, bekommt sie
+  //   unten vorübergehend so viel Platz wie nötig.
+  const verlaufIdRef = useRef(null);
+  const scrollAnchorRef = useRef(null);
+  const dashboardBodyRef = useRef(null);
+  const extraSpaceRef = useRef(0);
+
+  const setExtraSpace = (px) => {
+    extraSpaceRef.current = px;
+    if (dashboardBodyRef.current) {
+      dashboardBodyRef.current.style.paddingBottom = px ? `${px}px` : "";
+    }
+  };
+
+  const rememberCardPosition = (id, alignTop = false) => {
+    const card = document.querySelector(`[data-bewerbung-id="${id}"]`);
+    scrollAnchorRef.current = card
+      ? { id, top: card.getBoundingClientRect().top, alignTop }
+      : null;
+  };
+
   const openVerlauf = useCallback((bewerbung) => {
+    rememberCardPosition(bewerbung.id, true);
+    verlaufIdRef.current = bewerbung.id;
     setVerlaufBewerbungId(bewerbung.id);
   }, []);
-  const closeVerlauf = useCallback(() => setVerlaufBewerbungId(null), []);
+  const closeVerlauf = useCallback(() => {
+    if (verlaufIdRef.current !== null) {
+      rememberCardPosition(verlaufIdRef.current);
+    }
+    verlaufIdRef.current = null;
+    setVerlaufBewerbungId(null);
+  }, []);
+
+  // Läuft nach dem Umbruch, aber vor dem Zeichnen → kein sichtbarer Sprung
+  useLayoutEffect(() => {
+    const anchor = scrollAnchorRef.current;
+    scrollAnchorRef.current = null;
+    // Panel auf anderem Weg zu (z. B. Bewerbung gelöscht) → Platz wieder weg
+    if (verlaufBewerbungId === null) setExtraSpace(0);
+    if (!anchor) return;
+    const card = document.querySelector(`[data-bewerbung-id="${anchor.id}"]`);
+    if (!card) return;
+    const shift = card.getBoundingClientRect().top - anchor.top;
+    if (shift) window.scrollBy(0, shift);
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
+      .matches
+      ? "auto"
+      : "smooth";
+    if (anchor.alignTop && window.matchMedia(SIDE_PANEL_QUERY).matches) {
+      setExtraSpace(0);
+      const { top, bottom } = card.getBoundingClientRect();
+      let delta = Math.max(0, bottom - (window.innerHeight - CARD_BOTTOM_GAP));
+      // Höhere Karten als der Bildschirm: lieber den Anfang zeigen
+      if (top - delta < CARD_TOP_GAP) delta = top - CARD_TOP_GAP;
+      if (delta) window.scrollBy({ top: delta, behavior });
+      return;
+    }
+    if (anchor.alignTop) {
+      const target =
+        window.scrollY + card.getBoundingClientRect().top - CARD_TOP_GAP;
+      const maxScrollWithoutExtra =
+        document.documentElement.scrollHeight -
+        extraSpaceRef.current -
+        window.innerHeight;
+      setExtraSpace(Math.max(0, Math.ceil(target - maxScrollWithoutExtra)));
+      window.scrollTo({ top: target, behavior });
+      return;
+    }
+    setExtraSpace(0);
+    // Ist die Seite dafür zu kurz, zumindest ganz ins Bild holen
+    const { top, bottom } = card.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) {
+      card.scrollIntoView({ block: "nearest" });
+    }
+  }, [verlaufBewerbungId]);
+
   const verlaufBewerbung =
     bewerbungen.find((b) => b.id === verlaufBewerbungId) || null;
 
@@ -316,6 +411,7 @@ function App() {
         </div>
 
         <div
+          ref={dashboardBodyRef}
           className={`dashboard-body ${verlaufBewerbung ? "dashboard-body--with-panel" : ""}`}
         >
           <section className="bewerbungen-grid">
@@ -345,6 +441,7 @@ function App() {
               bewerbung={verlaufBewerbung}
               onClose={closeVerlauf}
               onChanged={loadBewerbungen}
+              onStatusChange={handleStatusChange}
             />
           )}
         </div>

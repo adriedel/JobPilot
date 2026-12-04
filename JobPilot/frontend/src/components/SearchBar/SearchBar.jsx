@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./SearchBar.css";
-import { STATUS } from "../../utils/constants";
-import BeworbenIcon from "../../assets/icons/paperplane-applied.svg?react";
-import StufeWeiterIcon from "../../assets/icons/arrow-step-further.svg?react";
-import AngenommenIcon from "../../assets/icons/check-circle-accepted.svg?react";
-import AbgelehntIcon from "../../assets/icons/cross-circle-denied.svg?react";
-import KeineAntwortIcon from "../../assets/icons/clock-no-answer.svg?react";
-import InPlanungIcon from "../../assets/icons/plan.svg?react";
+import { STATUS_ORDER } from "../../utils/constants";
+import { STATUS_ICON_COMPONENTS } from "../../utils/statusIcons";
 import SearchIcon from "../../assets/icons/search.svg?react";
 import SlidersIcon from "../../assets/icons/sliders-horizontal.svg?react";
 import ChevronDownIcon from "../../assets/icons/chevron-down.svg?react";
@@ -44,36 +39,11 @@ function SearchBar({
   const statusOptions = useMemo(
     () => [
       { value: "alle", label: t("filters.all"), icon: null },
-      {
-        value: STATUS.IN_PLANUNG,
-        label: t("status.in_planung"),
-        icon: InPlanungIcon,
-      },
-      {
-        value: STATUS.BEWORBEN,
-        label: t("status.beworben"),
-        icon: BeworbenIcon,
-      },
-      {
-        value: STATUS.STUFE_WEITER,
-        label: t("status.stufe_weiter"),
-        icon: StufeWeiterIcon,
-      },
-      {
-        value: STATUS.ANGENOMMEN,
-        label: t("status.angenommen"),
-        icon: AngenommenIcon,
-      },
-      {
-        value: STATUS.ABGELEHNT,
-        label: t("status.abgelehnt"),
-        icon: AbgelehntIcon,
-      },
-      {
-        value: STATUS.KEINE_ANTWORT,
-        label: t("status.keine_antwort"),
-        icon: KeineAntwortIcon,
-      },
+      ...STATUS_ORDER.map((status) => ({
+        value: status,
+        label: t(`status.${status}`),
+        icon: STATUS_ICON_COMPONENTS[status],
+      })),
     ],
     [t],
   );

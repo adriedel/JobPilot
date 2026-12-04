@@ -78,7 +78,8 @@
     "stufe_weiter": "Stufe weiter",
     "angenommen": "Angenommen",
     "abgelehnt": "Abgelehnt",
-    "keine_antwort": "Keine Antwort"
+    "keine_antwort": "Keine Antwort",
+    "unklar": "Unklar"
   },
   "messages": {
     "loading": "Lädt...",
@@ -295,6 +296,7 @@
   "verlauf": {
     "title": "Verlauf",
     "close": "Verlauf schließen",
+    "changeStatus": "Status ändern",
     "addUpdate": "Update hinzufügen",
     "placeholder": "Was ist passiert? Zum Beispiel: Telefonat mit HR, Rückmeldung bis Freitag",
     "date": "Datum",
