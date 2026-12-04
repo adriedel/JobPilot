@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import Header from "./components/Header/header";
@@ -216,10 +222,50 @@ function App() {
 
   // Verlauf-Panel: per ID merken, damit es nach dem Neuladen die aktuellen
   // Daten zeigt und sich schließt, falls die Bewerbung gelöscht wurde.
+  //
+  // Öffnen/Schließen ändert die Breite des Karten-Grids (Panel daneben), die
+  // Karten springen dann in andere Spalten/Reihen. Damit die gewählte Karte
+  // nicht aus dem Blick rutscht, merken wir uns ihre Position auf dem
+  // Bildschirm und scrollen nach dem Umbruch so, dass sie dort bleibt.
+  const verlaufIdRef = useRef(null);
+  const scrollAnchorRef = useRef(null);
+
+  const rememberCardPosition = (id) => {
+    const card = document.querySelector(`[data-bewerbung-id="${id}"]`);
+    scrollAnchorRef.current = card
+      ? { id, top: card.getBoundingClientRect().top }
+      : null;
+  };
+
   const openVerlauf = useCallback((bewerbung) => {
+    rememberCardPosition(bewerbung.id);
+    verlaufIdRef.current = bewerbung.id;
     setVerlaufBewerbungId(bewerbung.id);
   }, []);
-  const closeVerlauf = useCallback(() => setVerlaufBewerbungId(null), []);
+  const closeVerlauf = useCallback(() => {
+    if (verlaufIdRef.current !== null) {
+      rememberCardPosition(verlaufIdRef.current);
+    }
+    verlaufIdRef.current = null;
+    setVerlaufBewerbungId(null);
+  }, []);
+
+  // Läuft nach dem Umbruch, aber vor dem Zeichnen → kein sichtbarer Sprung
+  useLayoutEffect(() => {
+    const anchor = scrollAnchorRef.current;
+    scrollAnchorRef.current = null;
+    if (!anchor) return;
+    const card = document.querySelector(`[data-bewerbung-id="${anchor.id}"]`);
+    if (!card) return;
+    const shift = card.getBoundingClientRect().top - anchor.top;
+    if (shift) window.scrollBy(0, shift);
+    // Ist die Seite dafür zu kurz, zumindest ganz ins Bild holen
+    const { top, bottom } = card.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) {
+      card.scrollIntoView({ block: "nearest" });
+    }
+  }, [verlaufBewerbungId]);
+
   const verlaufBewerbung =
     bewerbungen.find((b) => b.id === verlaufBewerbungId) || null;
 

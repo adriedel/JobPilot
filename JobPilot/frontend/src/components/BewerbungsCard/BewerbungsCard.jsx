@@ -134,6 +134,7 @@ function BewerbungsCard({
       onKeyDown={handleCardKeyDown}
       tabIndex={onOpenVerlauf ? 0 : undefined}
       aria-current={isVerlaufOpen ? "true" : undefined}
+      data-bewerbung-id={bewerbung.id}
     >
       <div className="card-header">
         <div className="card-title-section">
