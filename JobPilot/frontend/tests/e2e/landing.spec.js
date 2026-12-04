@@ -279,13 +279,15 @@ test.describe("Landing App-Vorschau @smoke", () => {
   test("zeigt auf Tablets das Desktop-Layout", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await openLanding(page);
-    // Im iframe ist das Dashboard 1260px breit → alle 7 Statistik-Karten in einer Zeile
-    const tops = await frame(page)
-      .locator(".stat-card")
-      .evaluateAll((els) =>
-        els.map((el) => Math.round(el.getBoundingClientRect().top)),
-      );
-    expect(tops).toHaveLength(7);
+    // Im iframe ist das Dashboard 1260px breit → alle Statistik-Karten
+    // (ein Status je Karte + Gesamt) in einer Zeile
+    const statCards = frame(page).locator(".stat-card");
+    // Erst warten, bis die Vorschau im iframe gerendert ist.
+    // 7 Status (STATUS_ORDER in src/utils/constants.js) + Gesamt
+    await expect(statCards).toHaveCount(8);
+    const tops = await statCards.evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
     expect(new Set(tops).size).toBe(1);
   });
 
