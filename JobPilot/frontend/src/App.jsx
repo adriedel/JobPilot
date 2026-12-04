@@ -26,6 +26,10 @@ import {
 
 // Abstand der gewählten Karte zum oberen Rand – wie top des Verlauf-Panels
 const CARD_TOP_GAP = 16;
+// Etwas Luft unter der gewählten Karte, wenn sie ins Bild gescrollt wird
+const CARD_BOTTOM_GAP = 24;
+// Ab hier steht das Panel neben den Karten (siehe App.css)
+const SIDE_PANEL_QUERY = "(min-width: 1000px)";
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -230,9 +234,12 @@ function App() {
   // Karten springen dann in andere Spalten/Reihen. Damit die gewählte Karte
   // nicht aus dem Blick rutscht, merken wir uns ihre Position auf dem
   // Bildschirm und scrollen nach dem Umbruch so, dass sie dort bleibt.
-  // Beim Öffnen/Wechseln wird sie danach oben ausgerichtet, bündig mit dem
-  // Panel (das mit top: 16px klebt). Ist die Seite dafür zu kurz (Karte weit
-  // unten), bekommt sie unten vorübergehend so viel Platz wie nötig.
+  // Beim Öffnen/Wechseln wird sie danach ganz ins Bild geholt:
+  // - Desktop (Panel daneben): nur so weit scrollen wie nötig, damit die
+  //   Karte mit etwas Abstand unten komplett sichtbar ist.
+  // - Kleinere Bildschirme (Panel liegt darüber): oben ausrichten, damit sie
+  //   nicht vom Panel verdeckt wird. Ist die Seite dafür zu kurz, bekommt sie
+  //   unten vorübergehend so viel Platz wie nötig.
   const verlaufIdRef = useRef(null);
   const scrollAnchorRef = useRef(null);
   const dashboardBodyRef = useRef(null);
@@ -276,6 +283,19 @@ function App() {
     if (!card) return;
     const shift = card.getBoundingClientRect().top - anchor.top;
     if (shift) window.scrollBy(0, shift);
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
+      .matches
+      ? "auto"
+      : "smooth";
+    if (anchor.alignTop && window.matchMedia(SIDE_PANEL_QUERY).matches) {
+      setExtraSpace(0);
+      const { top, bottom } = card.getBoundingClientRect();
+      let delta = Math.max(0, bottom - (window.innerHeight - CARD_BOTTOM_GAP));
+      // Höhere Karten als der Bildschirm: lieber den Anfang zeigen
+      if (top - delta < CARD_TOP_GAP) delta = top - CARD_TOP_GAP;
+      if (delta) window.scrollBy({ top: delta, behavior });
+      return;
+    }
     if (anchor.alignTop) {
       const target =
         window.scrollY + card.getBoundingClientRect().top - CARD_TOP_GAP;
@@ -284,13 +304,7 @@ function App() {
         extraSpaceRef.current -
         window.innerHeight;
       setExtraSpace(Math.max(0, Math.ceil(target - maxScrollWithoutExtra)));
-      const reduceMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      window.scrollTo({
-        top: target,
-        behavior: reduceMotion ? "auto" : "smooth",
-      });
+      window.scrollTo({ top: target, behavior });
       return;
     }
     setExtraSpace(0);
