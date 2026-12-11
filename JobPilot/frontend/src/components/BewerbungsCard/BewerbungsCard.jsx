@@ -40,6 +40,10 @@ function BewerbungsCard({
   isVerlaufOpen = false,
 }) {
   const [showMenu, setShowMenu] = useState(false);
+  const [menuPlacement, setMenuPlacement] = useState({
+    up: false,
+    maxHeight: undefined,
+  });
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { t, i18n } = useTranslation();
   const letzterEintrag = bewerbung.letzter_eintrag;
@@ -56,6 +60,27 @@ function BewerbungsCard({
       month: "short",
       year: "numeric",
     });
+  };
+
+  // Menü dorthin öffnen, wo im Viewport mehr Platz ist, und die Höhe auf
+  // diesen Platz begrenzen, damit es nie aus dem Bildschirm ragt.
+  const toggleMenu = (event) => {
+    if (showMenu) {
+      setShowMenu(false);
+      return;
+    }
+    const MARGIN = 12;
+    const GAP = 6;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const spaceBelow = viewportHeight - rect.bottom - GAP - MARGIN;
+    const spaceAbove = rect.top - GAP - MARGIN;
+    const up = spaceBelow < 360 && spaceAbove > spaceBelow;
+    setMenuPlacement({
+      up,
+      maxHeight: Math.max(160, Math.floor(up ? spaceAbove : spaceBelow)),
+    });
+    setShowMenu(true);
   };
 
   const handleStatusChange = (newStatus) => {
@@ -128,7 +153,7 @@ function BewerbungsCard({
 
   return (
     <article
-      className={`bewerbung-card ${onOpenVerlauf ? "bewerbung-card--clickable" : ""} ${isVerlaufOpen ? "bewerbung-card--selected" : ""}`}
+      className={`bewerbung-card ${onOpenVerlauf ? "bewerbung-card--clickable" : ""} ${isVerlaufOpen ? "bewerbung-card--selected" : ""} ${showMenu ? "bewerbung-card--menu-open" : ""}`}
       onMouseLeave={() => setShowMenu(false)}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
@@ -148,14 +173,18 @@ function BewerbungsCard({
         <div className="card-menu-container">
           <button
             className="card-menu-button"
-            onClick={() => setShowMenu(!showMenu)}
+            onClick={toggleMenu}
             aria-label="Menü öffnen"
+            aria-expanded={showMenu}
           >
             ⋮
           </button>
 
           {showMenu && (
-            <div className="dropdown-menu">
+            <div
+              className={`dropdown-menu ${menuPlacement.up ? "dropdown-menu--up" : ""}`}
+              style={{ maxHeight: menuPlacement.maxHeight }}
+            >
               <button
                 className="dropdown-item"
                 onClick={() => {
