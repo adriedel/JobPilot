@@ -70,7 +70,9 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:3001/api
+        # Relativ: nginx im Frontend-Container leitet /api ans Backend weiter
+        # (frontend/nginx.conf). Dadurch klappt die App auch vom Handy aus.
+        VITE_API_URL: /api
         # Für die Abgabe/Demo direkt ohne Login sichtbar.
         # Auf "false" setzen, wenn die Demo-Funktionalität nicht benötigt wird.
         VITE_DEMO_MODE: "false"
