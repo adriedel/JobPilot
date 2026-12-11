@@ -70,7 +70,9 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:3001/api
+        # Relativ: nginx im Frontend-Container leitet /api ans Backend weiter
+        # (frontend/nginx.conf). Dadurch klappt die App auch vom Handy aus.
+        VITE_API_URL: /api
         # Für die Abgabe/Demo direkt ohne Login sichtbar.
         # Auf "false" setzen, wenn die Demo-Funktionalität nicht benötigt wird.
         VITE_DEMO_MODE: "false"
@@ -93,6 +95,21 @@ services:
             - tests/
             - test-results/
             - playwright-report/
+
+  # Optional: öffentliche HTTPS-Adresse (Cloudflare Quick Tunnel, kein Account
+  # nötig), z. B. für Handy im Mobilfunknetz oder zum Zeigen.
+  #   docker compose --profile tunnel up --build -d
+  #   docker compose logs tunnel   → https://<zufall>.trycloudflare.com
+  # Die URL ändert sich bei jedem Start. Solange der Tunnel läuft, kann jeder
+  # mit dem Link die App öffnen – danach wieder stoppen:
+  #   docker compose stop tunnel
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    command: tunnel --no-autoupdate --url http://frontend:80
 
 volumes:
   postgres_data:

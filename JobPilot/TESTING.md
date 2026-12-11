@@ -202,6 +202,28 @@ docker compose logs -f backend
 Beenden: `docker compose down` (Daten bleiben erhalten) – alles löschen inkl. Datenbank:
 `docker compose down -v`.
 
+#### Auf dem Handy / einem anderen Gerät ansehen
+
+Die App ruft die API über `/api` auf demselben Port auf (nginx leitet ans Backend
+weiter), deshalb reicht Port 8080.
+
+**Im selben WLAN:** IP des PCs herausfinden (`ipconfig` → „IPv4-Adresse“, z. B.
+`192.168.178.20`) und auf dem Handy `http://192.168.178.20:8080` öffnen. Klappt das
+nicht, blockiert meist die Windows-Firewall: Netzwerk auf „Privat“ stellen bzw.
+Docker Desktop in der Firewall erlauben.
+
+**Von überall (öffentliche HTTPS-URL):** Cloudflare Quick Tunnel, kein Account nötig:
+
+```bash
+docker compose --profile tunnel up --build -d
+docker compose logs tunnel       # URL suchen: https://<zufall>.trycloudflare.com
+docker compose stop tunnel       # danach wieder schließen
+```
+
+Die URL ist bei jedem Start neu. Solange der Tunnel läuft, kann **jeder** mit dem
+Link die App inkl. Test-Accounts (`jobpilot-lokal`) erreichen – nur kurz laufen
+lassen und nicht öffentlich posten.
+
 ### Variante B – Entwickeln mit Hot-Reload
 
 Nur die Datenbank in Docker, Backend und Frontend direkt mit `npm run dev`:
