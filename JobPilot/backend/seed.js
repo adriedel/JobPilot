@@ -111,6 +111,39 @@ const DEMO_BEWERBUNGEN = [
   }),
 ];
 
+// Übernehmen die Bewerbungen aus ihrem Zeitraum
+const DEMO_MISSIONEN = [
+  {
+    name: "Praktikum im Sommer",
+    start_datum: daysFromNow(-200),
+    end_datum: daysFromNow(-91),
+    gruende: ["berufseinstieg"],
+    intention: "Vor dem Abschluss Praxis in einem Produktteam sammeln.",
+    ziel_position: "Praktikum Webentwicklung",
+    ziel_region: "München",
+    arbeitsmodell: "vor_ort",
+    status: "abgeschlossen",
+    ergebnis: "abgebrochen",
+    rueckblick: "Zu spät gestartet. Beim nächsten Mal drei Monate Vorlauf.",
+    abgeschlossen_am: daysFromNow(-91),
+  },
+  {
+    name: "Ins Product-Team",
+    start_datum: daysFromNow(-90),
+    end_datum: daysFromNow(60),
+    gruende: ["weiterentwicklung", "mehr_verantwortung", "gehalt"],
+    intention:
+      "Ich möchte näher am Produkt arbeiten und Features von der Idee bis zum Release begleiten.",
+    ziel_position: "Frontend / Product Engineer",
+    ziel_gehalt: "ab 60.000 €",
+    ziel_region: "München, Remote DE",
+    arbeitsmodell: "hybrid",
+    ziel_gesamt: 80,
+    ziel_pro_woche: 4,
+    status: "aktiv",
+  },
+];
+
 const SEED_ACCOUNTS = [
   {
     email: "demo@jobpilot.test",
@@ -120,6 +153,7 @@ const SEED_ACCOUNTS = [
       ...DEMO_BEWERBUNGEN,
       ...buildRealisticApplications(daysFromNow, DEMO_BEWERBUNGEN),
     ],
+    missionen: DEMO_MISSIONEN,
   },
   {
     // Leerer Account → Empty-State / Onboarding testen
@@ -209,6 +243,9 @@ async function seedDemoData(pool, { reset = false } = {}) {
           await client.query("DELETE FROM bewerbungen WHERE user_id = $1", [
             userId,
           ]);
+          await client.query("DELETE FROM missionen WHERE user_id = $1", [
+            userId,
+          ]);
           console.log(`[seed] Account zurückgesetzt: ${account.email}`);
         }
       }
@@ -253,6 +290,20 @@ async function seedDemoData(pool, { reset = false } = {}) {
             ],
           );
         }
+      }
+      for (const mission of account.missionen || []) {
+        const columns = Object.keys(mission);
+        const inserted = await client.query(
+          `INSERT INTO missionen (user_id, ${columns.join(", ")})
+           VALUES ($1, ${columns.map((_, i) => `$${i + 2}`).join(", ")})
+           RETURNING id`,
+          [userId, ...columns.map((column) => mission[column])],
+        );
+        await client.query(
+          `UPDATE bewerbungen SET mission_id = $1
+           WHERE user_id = $2 AND datum BETWEEN $3 AND $4`,
+          [inserted.rows[0].id, userId, mission.start_datum, mission.end_datum],
+        );
       }
       if (account.bewerbungen.length > 0) {
         console.log(
