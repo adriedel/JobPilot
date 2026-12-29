@@ -18,7 +18,12 @@ import AdminPage from "./pages/AdminPage";
 import AdminUserStatsPage from "./pages/AdminUserStatsPage";
 import PreviewPage from "./pages/PreviewPage";
 import { DEMO_MODE } from "./utils/constants";
+import { applyDarkMode, readDarkMode } from "./utils/theme";
 import "./index.css";
+
+// Vor dem ersten Rendern und für alle Seiten – sonst wäre z. B. der
+// Admin-Bereich nach dem Neuladen hell, obwohl Dark Mode gewählt ist.
+applyDarkMode(readDarkMode());
 
 // Root Component mit Routing
 export function Root() {

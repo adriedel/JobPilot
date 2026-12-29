@@ -1,17 +1,8 @@
 import { useEffect, useState } from "react";
 import i18n from "../i18n";
 import DashboardPreview from "../components/AppPreview/DashboardPreview";
+import { applyDarkMode, readDarkMode } from "../utils/theme";
 import "./PreviewPage.css";
-
-function readDarkMode() {
-  try {
-    const saved = localStorage.getItem("darkMode");
-    if (saved !== null) return JSON.parse(saved);
-  } catch {
-    // ignorieren, Systemeinstellung verwenden
-  }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
 
 /**
  * Eigenständige Seite für die Dashboard-Vorschau der Landing Page (/preview).
@@ -23,7 +14,7 @@ function PreviewPage() {
   const [darkMode, setDarkMode] = useState(readDarkMode);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark-mode", darkMode);
+    applyDarkMode(darkMode);
   }, [darkMode]);
 
   useEffect(() => {
