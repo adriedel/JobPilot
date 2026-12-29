@@ -240,7 +240,7 @@ function App() {
 
   const handleMissionUpdate = async (fields) => {
     await updateMission(selectedMission.id, fields);
-    await loadMissionen();
+    await reloadAfterMissionChange();
     closeMissionDialog();
   };
 
@@ -603,6 +603,7 @@ function App() {
 
         {missionDialog === "neu" && (
           <MissionModal
+            missionen={missionen}
             bewerbungen={bewerbungen}
             onSave={handleMissionCreate}
             onClose={closeMissionDialog}
@@ -611,6 +612,7 @@ function App() {
         {missionDialog === "bearbeiten" && selectedMission && (
           <MissionModal
             mission={selectedMission}
+            missionen={missionen}
             bewerbungen={bewerbungen}
             onSave={handleMissionUpdate}
             onDelete={handleMissionDelete}

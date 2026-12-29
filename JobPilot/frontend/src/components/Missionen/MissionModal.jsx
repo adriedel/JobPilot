@@ -6,6 +6,7 @@ import {
   unassignedInRange,
 } from "../../utils/missionen";
 import { todayIso } from "../../utils/verlauf";
+import BewerbungsAuswahl from "./BewerbungsAuswahl";
 import MissionDialog from "./MissionDialog";
 
 function initialForm(mission) {
@@ -28,21 +29,45 @@ function initialForm(mission) {
  * Mission anlegen (ohne `mission`) oder bearbeiten. `onSave` und `onDelete`
  * dürfen werfen – die Meldung erscheint dann im Dialog.
  */
-function MissionModal({ mission, bewerbungen, onSave, onDelete, onClose }) {
+function MissionModal({
+  mission,
+  missionen,
+  bewerbungen,
+  onSave,
+  onDelete,
+  onClose,
+}) {
   const { t } = useTranslation();
   const [form, setForm] = useState(() => initialForm(mission));
   const [openEnd, setOpenEnd] = useState(
     Boolean(mission) && !mission.end_datum,
   );
   const [adopt, setAdopt] = useState(true);
+  // Von Hand an- oder abgewählt: { [bewerbungId]: boolean }
+  const [picked, setPicked] = useState({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const endDatum = openEnd ? null : form.end_datum || null;
   const adoptable = mission
-    ? 0
-    : unassignedInRange(bewerbungen, form.start_datum, endDatum).length;
+    ? []
+    : unassignedInRange(bewerbungen, form.start_datum, endDatum);
+
+  const isMember = (b) => Boolean(mission) && b.mission_id === mission.id;
+  const isSelected = (b) =>
+    picked[b.id] ?? (isMember(b) || (adopt && adoptable.includes(b)));
+  const adoptedCount = adoptable.filter(isSelected).length;
+
+  // Gilt für alle aus dem Zeitraum und ersetzt dort die Auswahl von Hand
+  const toggleAdopt = (checked) => {
+    setAdopt(checked);
+    setPicked((prev) => {
+      const next = { ...prev };
+      adoptable.forEach((b) => delete next[b.id]);
+      return next;
+    });
+  };
 
   const set = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
   const field = (name) => ({
@@ -84,7 +109,12 @@ function MissionModal({ mission, bewerbungen, onSave, onDelete, onClose }) {
         arbeitsmodell: form.arbeitsmodell || null,
         ziel_gesamt: Number(form.ziel_gesamt) || null,
         ziel_pro_woche: Number(form.ziel_pro_woche) || null,
-        ...(!mission && { bewerbungen_uebernehmen: adopt && adoptable > 0 }),
+        bewerbungen_hinzufuegen: bewerbungen
+          .filter((b) => isSelected(b) && !isMember(b))
+          .map((b) => b.id),
+        bewerbungen_entfernen: bewerbungen
+          .filter((b) => !isSelected(b) && isMember(b))
+          .map((b) => b.id),
       }),
     );
   };
@@ -248,15 +278,35 @@ function MissionModal({ mission, bewerbungen, onSave, onDelete, onClose }) {
           </div>
         </fieldset>
 
-        {adoptable > 0 && (
-          <label className="mission-check mission-check--box">
-            <input
-              type="checkbox"
-              checked={adopt}
-              onChange={(e) => setAdopt(e.target.checked)}
+        {bewerbungen.length > 0 && (
+          <fieldset className="mission-fieldset">
+            <legend>{t("missionen.applications")}</legend>
+            {adoptable.length > 0 && (
+              <label className="mission-check">
+                <input
+                  type="checkbox"
+                  checked={adoptedCount === adoptable.length}
+                  ref={(el) => {
+                    if (el) {
+                      el.indeterminate =
+                        adoptedCount > 0 && adoptedCount < adoptable.length;
+                    }
+                  }}
+                  onChange={(e) => toggleAdopt(e.target.checked)}
+                />
+                {t("missionen.adopt", { count: adoptable.length })}
+              </label>
+            )}
+            <BewerbungsAuswahl
+              bewerbungen={bewerbungen}
+              missionen={missionen}
+              missionId={mission?.id}
+              isSelected={isSelected}
+              onToggle={(id, checked) =>
+                setPicked((prev) => ({ ...prev, [id]: checked }))
+              }
             />
-            {t("missionen.adopt", { count: adoptable })}
-          </label>
+          </fieldset>
         )}
 
         {confirmDelete && (

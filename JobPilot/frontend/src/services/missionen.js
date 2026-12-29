@@ -1,5 +1,5 @@
 import { API_URL, DEMO_MODE, STATUS } from "../utils/constants";
-import { OFFENE_STATUS, unassignedInRange } from "../utils/missionen";
+import { OFFENE_STATUS } from "../utils/missionen";
 import { notifyBewerbungenChanged } from "../utils/syncBus";
 import { todayIso } from "../utils/verlauf";
 import { authFetch } from "./auth";
@@ -62,6 +62,16 @@ function setDemoStatus(bewerbung, status) {
   return { ...bewerbung, status };
 }
 
+function assignDemo(missionId, add = [], remove = []) {
+  writeDemoData(
+    readDemoData().map((b) => {
+      if (add.includes(b.id)) return { ...b, mission_id: missionId };
+      if (remove.includes(b.id)) return { ...b, mission_id: null };
+      return b;
+    }),
+  );
+}
+
 /** Alle Missionen, neuester Start zuerst. */
 export async function getMissionen() {
   if (DEMO_MODE) {
@@ -72,33 +82,27 @@ export async function getMissionen() {
   return request("");
 }
 
-export async function createMission({ bewerbungen_uebernehmen, ...fields }) {
+/**
+ * `fields` darf neben den Angaben zur Mission auch IDs in
+ * bewerbungen_hinzufuegen und bewerbungen_entfernen enthalten.
+ */
+export async function createMission(fields) {
   if (DEMO_MODE) {
-    const mission = { ...fields, id: nextDemoId(), status: "aktiv" };
+    const { bewerbungen_hinzufuegen, bewerbungen_entfernen, ...data } = fields;
+    const mission = { ...data, id: nextDemoId(), status: "aktiv" };
     writeDemo([...readDemo(), mission]);
-    if (bewerbungen_uebernehmen) {
-      const items = readDemoData();
-      const ids = unassignedInRange(
-        items,
-        mission.start_datum,
-        mission.end_datum,
-      ).map((b) => b.id);
-      writeDemoData(
-        items.map((b) =>
-          ids.includes(b.id) ? { ...b, mission_id: mission.id } : b,
-        ),
-      );
-    }
+    assignDemo(mission.id, bewerbungen_hinzufuegen, bewerbungen_entfernen);
     return mission;
   }
-  return request("", {
-    method: "POST",
-    body: { ...fields, bewerbungen_uebernehmen },
-  });
+  return request("", { method: "POST", body: fields });
 }
 
 export async function updateMission(id, fields) {
-  if (DEMO_MODE) return updateDemo(id, fields);
+  if (DEMO_MODE) {
+    const { bewerbungen_hinzufuegen, bewerbungen_entfernen, ...data } = fields;
+    assignDemo(id, bewerbungen_hinzufuegen, bewerbungen_entfernen);
+    return updateDemo(id, data);
+  }
   return request(`/${id}`, { method: "PUT", body: fields });
 }
 

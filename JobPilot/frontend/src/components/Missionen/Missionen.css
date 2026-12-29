@@ -460,6 +460,57 @@
   border-color: var(--link-color);
 }
 
+.mission-auswahl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.mission-auswahl .mission-link {
+  margin-top: 0;
+}
+
+.mission-auswahl-box {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.mission-auswahl-box ul {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mission-auswahl-box li + li {
+  border-top: 1px solid var(--border);
+}
+
+.mission-auswahl-box li.mission-hint,
+.mission-auswahl-box .mission-check {
+  padding: 10px 12px;
+}
+
+.mission-auswahl-box .mission-check:hover {
+  background: var(--bg-hover);
+}
+
+.mission-auswahl-box .mission-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mission-auswahl-box small {
+  display: block;
+  color: var(--text-secondary);
+}
+
 .mission-select {
   position: relative;
   display: block;

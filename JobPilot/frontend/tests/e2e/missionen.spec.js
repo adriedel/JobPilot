@@ -149,6 +149,55 @@ test.describe("Missionen @demo", () => {
     await expect(cards(page)).toHaveCount(3);
   });
 
+  test("einzelne Bewerbungen beim Anlegen und Bearbeiten auswählen", async ({
+    page,
+  }) => {
+    await createMission(page, { name: "Erste", start: "2026-04-01" });
+    await expect(cards(page)).toHaveCount(1);
+
+    await switcher(page).getByRole("button", { name: "Neue Mission" }).click();
+    let dialog = page.getByRole("dialog", { name: "Neue Mission" });
+    await dialog.getByLabel("Name").fill("Zweite");
+    await dialog.getByLabel("Von").fill("2026-03-01");
+    await dialog.getByRole("button", { name: "Einzeln auswählen" }).click();
+
+    // SAP und adidas sind vorausgewählt, BMW steckt in „Erste“
+    await expect(dialog.getByRole("status")).toHaveText("2 von 3 ausgewählt");
+    const bmw = dialog.getByLabel(/BMW Group/);
+    await expect(bmw).not.toBeChecked();
+    await expect(dialog.getByText("bisher in „Erste“")).toBeVisible();
+    await bmw.check();
+    await dialog.getByLabel(/^SAP/).uncheck();
+    expect(
+      await dialog
+        .getByLabel(/ohne Mission/)
+        .evaluate((el) => el.indeterminate),
+    ).toBe(true);
+
+    // Enter in der Suche schickt das Formular nicht ab
+    const search = dialog.getByRole("searchbox");
+    await search.fill("adidas");
+    await search.press("Enter");
+    await expect(dialog.locator(".mission-auswahl-box li")).toHaveCount(1);
+    await dialog.getByRole("button", { name: "Mission starten" }).click();
+
+    await expect(cards(page)).toHaveCount(2);
+    await expect(cards(page).filter({ hasText: "BMW" })).toHaveCount(1);
+    await expect(
+      switcher(page).getByRole("button", { name: /^Erste/ }),
+    ).toContainText("0 Bewerbungen");
+
+    await hero(page).getByRole("button", { name: "Bearbeiten" }).click();
+    dialog = page.getByRole("dialog", { name: "Mission bearbeiten" });
+    await dialog.getByRole("button", { name: "Einzeln auswählen" }).click();
+    await dialog.getByLabel(/BMW Group/).uncheck();
+    await dialog.getByLabel(/^adidas/).uncheck();
+    await dialog.getByLabel(/^SAP/).check();
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page)).toContainText("SAP");
+  });
+
   test("löschen behält die Bewerbungen", async ({ page }) => {
     await createMission(page, { name: "Weg damit", start: "2026-03-01" });
     await hero(page).getByRole("button", { name: "Bearbeiten" }).click();

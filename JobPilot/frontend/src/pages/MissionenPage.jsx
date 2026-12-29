@@ -215,6 +215,7 @@ function MissionenPage() {
 
       {creating && (
         <MissionModal
+          missionen={data.missionen}
           bewerbungen={data.bewerbungen}
           onSave={async (fields) => open((await createMission(fields)).id)}
           onClose={() => setCreating(false)}
