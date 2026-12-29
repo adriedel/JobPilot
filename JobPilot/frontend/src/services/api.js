@@ -56,7 +56,7 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-function readDemoData() {
+export function readDemoData() {
   const stored = localStorage.getItem(DEMO_STORAGE_KEY);
 
   if (stored) {
@@ -71,7 +71,7 @@ function readDemoData() {
   return clone(DEMO_SEED_DATA);
 }
 
-function writeDemoData(items) {
+export function writeDemoData(items) {
   localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(items));
   return clone(items);
 }
@@ -82,7 +82,7 @@ const DEMO_VERLAUF_KEY = "jobpilot-demo-verlauf";
 // Eindeutige, aufsteigende IDs – Date.now() allein kollidiert bei schnellen
 // Aktionen hintereinander (bzw. in Tests mit eingefrorener Uhr).
 let demoIdCounter = 0;
-function nextDemoId() {
+export function nextDemoId() {
   demoIdCounter = (demoIdCounter + 1) % 1000;
   return Date.now() * 1000 + demoIdCounter;
 }
@@ -109,7 +109,7 @@ function sortVerlauf(entries) {
   );
 }
 
-function addDemoVerlaufEntry(bewerbungId, entry) {
+export function addDemoVerlaufEntry(bewerbungId, entry) {
   const verlauf = readDemoVerlauf();
   const newEntry = {
     id: nextDemoId(),
@@ -158,7 +158,7 @@ export function buildDemoStats(items) {
 }
 
 // Helper: Headers mit Authorization
-function getHeaders() {
+export function getHeaders() {
   const token = getToken();
   return {
     "Content-Type": "application/json",
