@@ -497,6 +497,17 @@
   padding: 10px 12px;
 }
 
+/* Gegen die Regeln für Text-Labels und -Felder in .form-group */
+.mission-auswahl-box label.mission-check {
+  display: flex;
+  margin: 0;
+}
+
+.mission-auswahl-box .mission-check input {
+  width: 18px;
+  padding: 0;
+}
+
 .mission-auswahl-box .mission-check:hover {
   background: var(--bg-hover);
 }
