@@ -5,6 +5,7 @@ const {
   sendVerificationEmail,
   sendPasswordResetEmail,
   sendAccountExistsEmail,
+  sendInvitationEmail,
 } = require("./emailService");
 
 const { signToken } = require("./authMiddleware");
@@ -362,8 +363,12 @@ async function resetPassword(req, res) {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     await pool.query(
-      // token_version erhöhen → alle bisherigen Logins (auch ein evtl. gestohlener) enden
+      // token_version erhöhen → alle bisherigen Logins (auch ein evtl. gestohlener) enden.
+      // Der Link kam per Mail an, die Adresse ist damit bestätigt (Einladung durch Admin).
       `UPDATE users SET password_hash = $1, token_version = token_version + 1,
+                        email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP),
+                        email_verification_token = NULL,
+                        email_verification_token_expires = NULL,
                         updated_at = CURRENT_TIMESTAMP
        WHERE id = $2`,
       [hashedPassword, userId],
@@ -375,6 +380,121 @@ async function resetPassword(req, res) {
     res.json({ message: "Passwort erfolgreich zurückgesetzt" });
   } catch (err) {
     console.error("Reset password error:", err);
+    res.status(500).json({ error: "Interner Serverfehler" });
+  }
+}
+
+// ==================== EINLADUNGEN (ADMIN) ====================
+
+const INVITATION_VALID_MS = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_NAME_LENGTH = 100;
+
+/**
+ * Neuen Einladungslink erzeugen und verschicken. Nutzt die Tokens vom
+ * Passwort-Reset; ältere Links des Users werden dabei ungültig.
+ */
+async function sendInvitation(user) {
+  const token = crypto.randomBytes(32).toString("hex");
+  await pool.query("DELETE FROM password_reset_tokens WHERE user_id = $1", [
+    user.id,
+  ]);
+  await pool.query(
+    "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)",
+    [user.id, hashToken(token), new Date(Date.now() + INVITATION_VALID_MS)],
+  );
+  await sendInvitationEmail(user.email, user.name, token);
+}
+
+/** Admin legt einen User an; dieser wählt sein Passwort über den Link in der Mail. */
+async function inviteUser(req, res) {
+  const { email, name, role = "user" } = req.body ?? {};
+  const normalizedEmail =
+    typeof email === "string" ? email.trim().toLowerCase() : "";
+  const trimmedName = typeof name === "string" ? name.trim() : "";
+
+  if (!EMAIL_PATTERN.test(normalizedEmail) || normalizedEmail.length > 254) {
+    return res
+      .status(400)
+      .json({ error: "Bitte gib eine gültige E-Mail-Adresse ein" });
+  }
+  if (trimmedName.length > MAX_NAME_LENGTH) {
+    return res.status(400).json({
+      error: `Der Name darf höchstens ${MAX_NAME_LENGTH} Zeichen lang sein`,
+    });
+  }
+  if (!["user", "admin"].includes(role)) {
+    return res.status(400).json({ error: "Ungültige Rolle" });
+  }
+
+  try {
+    // Zufälliges Passwort, das niemand kennt – bis zur Annahme ist kein Login möglich
+    const passwordHash = await bcrypt.hash(
+      crypto.randomBytes(32).toString("hex"),
+      10,
+    );
+    const result = await pool.query(
+      `INSERT INTO users (email, password_hash, name, role)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id, email, name, role, created_at, email_verified_at`,
+      [normalizedEmail, passwordHash, trimmedName || null, role],
+    );
+    if (result.rowCount === 0) {
+      return res
+        .status(409)
+        .json({ error: "Es gibt bereits einen User mit dieser E-Mail" });
+    }
+
+    const user = result.rows[0];
+    let emailSent = true;
+    try {
+      await sendInvitation(user);
+    } catch (emailErr) {
+      // User bleibt bestehen, die Einladung lässt sich erneut senden
+      console.error("Fehler beim Senden der Einladung:", emailErr);
+      emailSent = false;
+    }
+
+    res
+      .status(201)
+      .json({ user: { ...user, bewerbungen_count: 0 }, emailSent });
+  } catch (err) {
+    console.error("Invite user error:", err);
+    res.status(500).json({ error: "Interner Serverfehler" });
+  }
+}
+
+async function resendInvitation(req, res) {
+  const targetId = parseInt(req.params.id);
+  if (!Number.isInteger(targetId)) {
+    return res.status(400).json({ error: "Ungültige User-ID" });
+  }
+
+  try {
+    const result = await pool.query(
+      "SELECT id, email, name, email_verified_at FROM users WHERE id = $1",
+      [targetId],
+    );
+    const user = result.rows[0];
+    if (!user) return res.status(404).json({ error: "User nicht gefunden" });
+    if (user.email_verified_at) {
+      return res
+        .status(409)
+        .json({ error: "Dieser User hat sein Konto bereits bestätigt" });
+    }
+
+    try {
+      await sendInvitation(user);
+    } catch (emailErr) {
+      console.error("Fehler beim Senden der Einladung:", emailErr);
+      return res
+        .status(502)
+        .json({ error: "Die Einladung konnte nicht verschickt werden" });
+    }
+    res.json({ message: "Einladung gesendet" });
+  } catch (err) {
+    console.error("Resend invitation error:", err);
     res.status(500).json({ error: "Interner Serverfehler" });
   }
 }
@@ -407,4 +527,6 @@ module.exports = {
   resendVerification,
   forgotPassword,
   resetPassword,
+  inviteUser,
+  resendInvitation,
 };

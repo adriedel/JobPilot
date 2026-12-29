@@ -23,6 +23,8 @@ const {
   resendVerification,
   forgotPassword,
   resetPassword,
+  inviteUser,
+  resendInvitation,
 } = require("./authController");
 const bcrypt = require("bcryptjs");
 const multer = require("multer");
@@ -933,6 +935,17 @@ app.get(
       serverError(res, err);
     }
   },
+);
+
+// POST User anlegen und per E-Mail einladen
+app.post("/api/admin/users", authenticateToken, requireAdmin, inviteUser);
+
+// POST Einladung erneut senden (nur unbestätigte User)
+app.post(
+  "/api/admin/users/:id/invitation",
+  authenticateToken,
+  requireAdmin,
+  resendInvitation,
 );
 
 // GET Statistik eines einzelnen Users (nur Zahlen + Firma/Stelle/Status)

@@ -293,6 +293,37 @@ export async function getAdminUsers() {
   return data.users;
 }
 
+/** User anlegen und einladen. Liefert { user, emailSent }. */
+export async function inviteUser({ email, name, role }) {
+  const token = getToken();
+  const response = await authFetch(`${API_URL}/admin/users`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ email, name, role }),
+  });
+  const data = await parseJSON(response);
+  if (!response.ok) throw new Error(data.error || "Fehler beim Anlegen");
+  return data;
+}
+
+export async function resendInvitation(userId) {
+  const token = getToken();
+  const response = await authFetch(
+    `${API_URL}/admin/users/${userId}/invitation`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await parseJSON(response);
+  if (!response.ok)
+    throw new Error(data.error || "Fehler beim Senden der Einladung");
+  return data;
+}
+
 export async function getAdminUserStats(userId) {
   const token = getToken();
   const response = await authFetch(`${API_URL}/admin/users/${userId}/stats`, {

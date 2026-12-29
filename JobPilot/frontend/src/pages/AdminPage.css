@@ -1,5 +1,5 @@
 .admin-page {
-  max-width: 1100px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 32px 24px 64px;
   min-height: 100vh;
@@ -92,6 +92,107 @@
   background: rgba(185, 28, 28, 0.2);
   border-color: #b91c1c;
   color: #fca5a5;
+}
+
+.admin-notice {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.dark-mode .admin-notice {
+  background: rgba(22, 101, 52, 0.25);
+  border-color: #166534;
+  color: #86efac;
+}
+
+/* Suche + User hinzufügen */
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.admin-toolbar .admin-input {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+
+.admin-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--bg-input, #fff);
+  color: var(--text-primary, #1a202c);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.admin-primary-btn {
+  background: var(--blue, #1e3a8a);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-primary-btn:hover:not(:disabled) {
+  background: var(--blue-hover, #1e40af);
+}
+
+.admin-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-invite {
+  background: var(--bg-surface, #fff);
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+.admin-invite-hint {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-secondary, #718096);
+}
+
+.admin-invite-fields {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 16px;
+}
+
+.admin-invite-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-label, #4b5563);
+}
+
+.admin-invite-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 .admin-loading {
@@ -292,6 +393,23 @@
     gap: 12px;
   }
 
+  .admin-toolbar .admin-input {
+    max-width: none;
+  }
+
+  /* 16px verhindert den Auto-Zoom von iOS beim Fokussieren */
+  .admin-input {
+    font-size: 16px;
+  }
+
+  .admin-invite {
+    padding: 16px;
+  }
+
+  .admin-invite-fields {
+    grid-template-columns: 1fr;
+  }
+
   .admin-table thead {
     display: none;
   }
@@ -322,7 +440,8 @@
     flex-shrink: 0;
   }
 
-  .admin-actions {
+  .admin-table .admin-actions {
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
 }

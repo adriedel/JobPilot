@@ -109,6 +109,78 @@ test.describe("Admin-Bereich @smoke", () => {
     ).toBeVisible();
   });
 
+  test("User einladen, erneut einladen und suchen", async ({ page }) => {
+    const NEU = {
+      id: 3,
+      email: "neu@jobpilot.test",
+      name: "Neu Hier",
+      role: "user",
+      created_at: daysAgo(0),
+      email_verified_at: null,
+      bewerbungen_count: 0,
+    };
+    let sent;
+    let resent = 0;
+    await mockApi(page);
+    await page.route("**/api/admin/users", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      sent = route.request().postDataJSON();
+      if (sent.email === LENA.email)
+        return route.fulfill({
+          status: 409,
+          json: { error: "Es gibt bereits einen User mit dieser E-Mail" },
+        });
+      return route.fulfill({
+        status: 201,
+        json: { user: NEU, emailSent: false },
+      });
+    });
+    await page.route("**/api/admin/users/3/invitation", (route) => {
+      resent += 1;
+      return route.fulfill({ json: { message: "Einladung gesendet" } });
+    });
+    await page.addInitScript(
+      ([t, u]) => {
+        localStorage.setItem("token", t);
+        localStorage.setItem("user", JSON.stringify(u));
+      },
+      [fakeToken(), ADMIN],
+    );
+    await page.goto("/admin");
+
+    await page.getByRole("button", { name: "User hinzufügen" }).click();
+    const form = page.getByRole("form", { name: "User hinzufügen" });
+
+    // Vergebene Adresse: Fehler im Formular, Eingaben bleiben erhalten
+    await form.getByLabel("E-Mail").fill(LENA.email);
+    await form.getByLabel("Name").fill(NEU.name);
+    await form.getByRole("button", { name: "Einladen" }).click();
+    await expect(form.getByRole("alert")).toContainText("bereits einen User");
+
+    await form.getByLabel("E-Mail").fill(NEU.email);
+    await form.getByRole("button", { name: "Einladen" }).click();
+    await expect(form).toBeHidden();
+    expect(sent).toEqual({ email: NEU.email, name: NEU.name, role: "user" });
+
+    // Mailversand fehlgeschlagen → Hinweis, danach erneut senden
+    await expect(page.getByRole("alert")).toContainText(
+      "konnte nicht verschickt werden",
+    );
+    const row = page.locator("tbody tr", { hasText: NEU.email });
+    await row.getByRole("button", { name: "Erneut einladen" }).click();
+    await expect(page.getByRole("status")).toContainText(NEU.email);
+    expect(resent).toBe(1);
+
+    const lena = page.locator("tbody tr", { hasText: LENA.email });
+    await expect(
+      lena.getByRole("button", { name: "Erneut einladen" }),
+    ).toHaveCount(0);
+
+    await page.getByLabel("User suchen").fill("LENA");
+    await expect(lena).toBeVisible();
+    await expect(row).toBeHidden();
+  });
+
   test("Statistik eines Users zeigt Kennzahlen und Bewerbungen", async ({
     page,
   }) => {
