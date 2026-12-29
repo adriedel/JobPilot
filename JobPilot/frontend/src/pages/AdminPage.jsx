@@ -4,6 +4,8 @@ import {
   getAdminUsers,
   updateUserRole,
   deleteAdminUser,
+  inviteUser,
+  resendInvitation,
   getStoredUser,
 } from "../services/auth";
 import "./AdminPage.css";
@@ -17,6 +19,8 @@ function formatDate(dateStr) {
   });
 }
 
+const EMPTY_INVITE = { name: "", email: "", role: "user" };
+
 function AdminPage() {
   // Beim Öffnen der Seite lesen, nicht beim App-Start – sonst fehlt der
   // User nach einem Login ohne Seiten-Reload.
@@ -25,7 +29,14 @@ function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
   const [deletingId, setDeletingId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invite, setInvite] = useState(EMPTY_INVITE);
+  const [inviteError, setInviteError] = useState("");
+  const [inviting, setInviting] = useState(false);
+  const [resendingId, setResendingId] = useState(null);
   const navigate = useNavigate();
 
   const loadUsers = useCallback(async () => {
@@ -49,9 +60,55 @@ function AdminPage() {
     loadUsers();
   }, [user, navigate, loadUsers]);
 
+  const closeInvite = () => {
+    setInviteOpen(false);
+    setInvite(EMPTY_INVITE);
+    setInviteError("");
+  };
+
+  const handleInvite = async (e) => {
+    e.preventDefault();
+    setInviteError("");
+    setActionError("");
+    setNotice("");
+    setInviting(true);
+    try {
+      const { user: created, emailSent } = await inviteUser(invite);
+      setUsers((prev) => [created, ...prev]);
+      setSearch("");
+      closeInvite();
+      if (emailSent) {
+        setNotice(`Einladung an ${created.email} gesendet.`);
+      } else {
+        setActionError(
+          `${created.email} wurde angelegt, aber die Einladung konnte nicht verschickt werden. Versuche es über „Erneut einladen“.`,
+        );
+      }
+    } catch (err) {
+      setInviteError(err.message);
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const handleResend = async (targetUser) => {
+    setActionError("");
+    setNotice("");
+    setResendingId(targetUser.id);
+    try {
+      await resendInvitation(targetUser.id);
+      setNotice(`Einladung an ${targetUser.email} gesendet.`);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setResendingId(null);
+    }
+  };
+
   const handleRoleToggle = async (targetUser) => {
     const newRole = targetUser.role === "admin" ? "user" : "admin";
     setActionError("");
+    setNotice("");
     try {
       await updateUserRole(targetUser.id, newRole);
       setUsers((prev) =>
@@ -70,6 +127,7 @@ function AdminPage() {
     )
       return;
     setActionError("");
+    setNotice("");
     setDeletingId(targetUser.id);
     try {
       await deleteAdminUser(targetUser.id);
@@ -86,6 +144,10 @@ function AdminPage() {
     0,
   );
   const adminCount = users.filter((u) => u.role === "admin").length;
+  const query = search.trim().toLowerCase();
+  const visibleUsers = users.filter((u) =>
+    `${u.name || ""} ${u.email}`.toLowerCase().includes(query),
+  );
 
   return (
     <div className="admin-page">
@@ -118,7 +180,113 @@ function AdminPage() {
       </div>
 
       {error && <div className="admin-error">{error}</div>}
-      {actionError && <div className="admin-error">{actionError}</div>}
+      {actionError && (
+        <div className="admin-error" role="alert">
+          {actionError}
+        </div>
+      )}
+      {notice && (
+        <div className="admin-notice" role="status">
+          {notice}
+        </div>
+      )}
+
+      <div className="admin-toolbar">
+        <input
+          type="search"
+          className="admin-input"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Name oder E-Mail suchen"
+          aria-label="User suchen"
+        />
+        {!inviteOpen && (
+          <button
+            type="button"
+            className="admin-primary-btn"
+            onClick={() => setInviteOpen(true)}
+          >
+            + User hinzufügen
+          </button>
+        )}
+      </div>
+
+      {inviteOpen && (
+        <form
+          className="admin-invite"
+          onSubmit={handleInvite}
+          aria-label="User hinzufügen"
+        >
+          <p className="admin-invite-hint">
+            Der User bekommt eine E-Mail mit einem Link und legt sein Passwort
+            selbst fest.
+          </p>
+          {inviteError && (
+            <div className="admin-error" role="alert">
+              {inviteError}
+            </div>
+          )}
+          <div className="admin-invite-fields">
+            <label>
+              E-Mail
+              <input
+                type="email"
+                className="admin-input"
+                value={invite.email}
+                onChange={(e) =>
+                  setInvite((p) => ({ ...p, email: e.target.value }))
+                }
+                autoComplete="off"
+                required
+                autoFocus
+              />
+            </label>
+            <label>
+              Name (optional)
+              <input
+                type="text"
+                className="admin-input"
+                value={invite.name}
+                onChange={(e) =>
+                  setInvite((p) => ({ ...p, name: e.target.value }))
+                }
+                autoComplete="off"
+                maxLength={100}
+              />
+            </label>
+            <label>
+              Rolle
+              <select
+                className="admin-input"
+                value={invite.role}
+                onChange={(e) =>
+                  setInvite((p) => ({ ...p, role: e.target.value }))
+                }
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </label>
+          </div>
+          <div className="admin-invite-buttons">
+            <button
+              type="button"
+              className="admin-back-btn"
+              onClick={closeInvite}
+              disabled={inviting}
+            >
+              Abbrechen
+            </button>
+            <button
+              type="submit"
+              className="admin-primary-btn"
+              disabled={inviting}
+            >
+              {inviting ? "Wird eingeladen…" : "Einladen"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {loading ? (
         <div className="admin-loading">Lade Benutzer…</div>
@@ -137,7 +305,14 @@ function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {visibleUsers.length === 0 && query && (
+                <tr>
+                  <td colSpan={7} className="admin-empty">
+                    Keine User gefunden.
+                  </td>
+                </tr>
+              )}
+              {visibleUsers.map((u) => (
                 <tr
                   key={u.id}
                   className={u.id === user?.id ? "admin-table-row--self" : ""}
@@ -170,6 +345,16 @@ function AdminPage() {
                     >
                       Statistik
                     </button>
+                    {!u.email_verified_at && u.id !== user?.id && (
+                      <button
+                        className="admin-btn admin-btn--stats"
+                        onClick={() => handleResend(u)}
+                        disabled={resendingId === u.id}
+                        title="Neuen Einladungslink per E-Mail senden"
+                      >
+                        {resendingId === u.id ? "…" : "Erneut einladen"}
+                      </button>
+                    )}
                     {u.id !== user?.id ? (
                       <>
                         <button
