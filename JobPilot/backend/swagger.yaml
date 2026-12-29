@@ -794,9 +794,6 @@ paths:
       tags:
         - Missionen
       summary: Mission anlegen
-      description: >
-        Mit bewerbungen_uebernehmen=true werden Bewerbungen ohne Mission aus dem
-        Zeitraum zugeordnet
       security:
         - bearerAuth: []
       requestBody:
@@ -1396,9 +1393,16 @@ components:
         ziel_pro_woche:
           type: integer
           nullable: true
-        bewerbungen_uebernehmen:
-          type: boolean
-          description: Nur beim Anlegen
+        bewerbungen_hinzufuegen:
+          type: array
+          description: IDs, die in diese Mission kommen (auch aus anderen Missionen)
+          items:
+            type: integer
+        bewerbungen_entfernen:
+          type: array
+          description: IDs, die danach zu keiner Mission mehr gehören
+          items:
+            type: integer
 
     Statistiken:
       type: object

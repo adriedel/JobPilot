@@ -9,7 +9,7 @@ Vorlage waren zwei Entwürfe („Kapitel“ und „Missionen“). Übernommen is
 - **Kopfbereich der gewählten Mission:** Intention, Ziel, Fortschritt (gesamt und diese Woche), Antwortquote und Flugbahn. Der Flieger steht auf der weitesten Stufe, die aktuell eine Bewerbung hat: Start, Beworben, Stufe weiter, Zusage.
 - **Mehrere Missionen** können gleichzeitig laufen. Status: `aktiv`, `pausiert`, `abgeschlossen`.
 - **Pflichtfelder:** Name und Startdatum. Ohne Enddatum ist das Ende offen.
-- **Zuordnung:** Eine Bewerbung gehört zu höchstens einer Mission. Neue Bewerbungen übernehmen die gewählte Mission, auch über das Bookmarklet. Beim Anlegen einer Mission lassen sich Bewerbungen ohne Mission aus dem Zeitraum übernehmen.
+- **Zuordnung:** Eine Bewerbung gehört zu höchstens einer Mission. Neue Bewerbungen übernehmen die gewählte Mission, auch über das Bookmarklet. Beim Anlegen sind Bewerbungen ohne Mission aus dem Zeitraum vorausgewählt. Beim Anlegen und Bearbeiten lässt sich außerdem jede Bewerbung einzeln an- oder abwählen, auch aus anderen Missionen.
 - **Abschließen:** Ergebnis `erreicht` oder `abgebrochen`, optional Zusage und Rückblick. Die gewählte Zusage bekommt den Status „Angenommen“. Offene Bewerbungen bleiben unverändert, werden auf „Keine Antwort“ gesetzt (außer geplante, die nie verschickt wurden) oder ziehen in eine andere laufende Mission um. Statuswechsel landen im Verlauf.
 - **Wieder aufnehmen:** Setzt die Mission auf `aktiv` und entfernt Ergebnis und Abschlussdatum. Der Rückblick bleibt.
 - **Löschen:** Bewerbungen bleiben erhalten, ohne Mission.

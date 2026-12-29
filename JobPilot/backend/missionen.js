@@ -180,6 +180,42 @@ async function resolveMissionId(client, value, userId) {
   throw new RequestError(400, "Diese Mission gibt es nicht");
 }
 
+function parseIdList(value) {
+  if (value === undefined || value === null) return [];
+  const ids = Array.isArray(value) ? value.map(parseId) : [null];
+  if (ids.includes(null)) {
+    throw new RequestError(400, "Ungültige Auswahl der Bewerbungen");
+  }
+  return ids;
+}
+
+/**
+ * Bewerbungen zuordnen bzw. herausnehmen. Fremde oder inzwischen gelöschte
+ * IDs werden übergangen.
+ */
+async function assignBewerbungen(client, missionId, userId, body) {
+  const add = parseIdList(body.bewerbungen_hinzufuegen);
+  const remove = parseIdList(body.bewerbungen_entfernen);
+  await client.query(
+    `UPDATE bewerbungen SET mission_id = NULL
+     WHERE id = ANY($1::int[]) AND user_id = $2 AND mission_id = $3`,
+    [remove, userId, missionId],
+  );
+  await client.query(
+    `UPDATE bewerbungen SET mission_id = $3
+     WHERE id = ANY($1::int[]) AND user_id = $2`,
+    [add, userId, missionId],
+  );
+  // Eine Zusage, die nicht mehr zu ihrer Mission gehört, dort austragen
+  await client.query(
+    `UPDATE missionen m SET zusage_bewerbung_id = NULL
+     FROM bewerbungen b
+     WHERE m.user_id = $1 AND b.id = m.zusage_bewerbung_id
+       AND b.mission_id IS DISTINCT FROM m.id`,
+    [userId],
+  );
+}
+
 /** Status mehrerer Bewerbungen ändern und wie üblich im Verlauf festhalten. */
 async function setStatusWithHistory(client, bewerbungIds, status) {
   if (bewerbungIds.length === 0) return;
@@ -233,20 +269,7 @@ router.post(
          RETURNING ${SELECT_FIELDS}`,
         [req.userId, ...FIELDS.map((field) => mission[field])],
       );
-      if (req.body.bewerbungen_uebernehmen === true) {
-        // datum ist TEXT im Format YYYY-MM-DD, der Textvergleich reicht also
-        await client.query(
-          `UPDATE bewerbungen SET mission_id = $1
-           WHERE user_id = $2 AND mission_id IS NULL
-             AND datum >= $3 AND ($4::text IS NULL OR datum <= $4)`,
-          [
-            result.rows[0].id,
-            req.userId,
-            mission.start_datum,
-            mission.end_datum,
-          ],
-        );
-      }
+      await assignBewerbungen(client, result.rows[0].id, req.userId, req.body);
       return result.rows[0];
     });
     res.status(201).json(created);
@@ -259,6 +282,7 @@ router.put(
     const mission = parseMission(req.body);
     const updated = await inTransaction(async (client) => {
       const existing = await findOwnMission(client, req.params.id, req.userId);
+      await assignBewerbungen(client, existing.id, req.userId, req.body);
       const result = await client.query(
         `UPDATE missionen
          SET ${FIELDS.map((field, i) => `${field} = $${i + 2}`).join(", ")},
