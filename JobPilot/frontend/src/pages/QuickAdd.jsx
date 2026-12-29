@@ -1,6 +1,8 @@
 ﻿import { useState, useEffect } from "react";
 import { login as loginAPI } from "../services/auth";
 import { create } from "../services/api";
+import { getMissionen } from "../services/missionen";
+import { isAbgeschlossen, readSelectedMissionId } from "../utils/missionen";
 import {
   STATUS,
   STATUS_LABELS,
@@ -49,9 +51,27 @@ function QuickAdd() {
     gehalt: "",
     waehrung: "EUR",
   });
+  const [missionen, setMissionen] = useState([]);
+  const [missionId, setMissionId] = useState("");
   const [saveLoading, setSaveLoading] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
+
+  // Vorausgewählt ist die Mission, die im Dashboard gerade offen ist.
+  // Klappt das Laden nicht, lässt sich die Stelle trotzdem speichern.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    getMissionen()
+      .then((all) => {
+        const laufende = all.filter((m) => !isAbgeschlossen(m));
+        const selected = readSelectedMissionId();
+        setMissionen(laufende);
+        if (laufende.some((m) => m.id === selected)) {
+          setMissionId(String(selected));
+        }
+      })
+      .catch(() => {});
+  }, [isLoggedIn]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -79,7 +99,7 @@ function QuickAdd() {
     setSaveError("");
     setSaveLoading(true);
     try {
-      await create(formData);
+      await create({ ...formData, mission_id: Number(missionId) || null });
       setSaved(true);
       setTimeout(() => window.close(), 2500);
     } catch (err) {
@@ -311,6 +331,24 @@ function QuickAdd() {
               </select>
             </div>
           </div>
+
+          {missionen.length > 0 && (
+            <div className="qa-field">
+              <label htmlFor="qa-mission">Mission</label>
+              <select
+                id="qa-mission"
+                value={missionId}
+                onChange={(e) => setMissionId(e.target.value)}
+              >
+                <option value="">Keine Mission</option>
+                {missionen.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="qa-field">
             <label htmlFor="qa-notizen">Notizen</label>
