@@ -11,6 +11,7 @@ import {
   WAEHRUNG_LABELS,
 } from "../../utils/constants";
 import { STATUS_ICON_COMPONENTS } from "../../utils/statusIcons";
+import MissionSelect from "../Missionen/MissionSelect";
 import ChevronDownIcon from "../../assets/icons/chevron-down.svg?react";
 
 function BewerbungsModal({
@@ -20,6 +21,7 @@ function BewerbungsModal({
   formData,
   onChange,
   isEditing,
+  missionen = [],
 }) {
   const { t } = useTranslation();
   const [isStatusOpen, setIsStatusOpen] = useState(false);
@@ -415,6 +417,27 @@ function BewerbungsModal({
               rows={4}
             />
           </div>
+
+          {missionen.length > 0 && (
+            <div className="form-group">
+              <label htmlFor="bewerbung-mission">
+                {t("missionen.mission")}
+              </label>
+              <MissionSelect
+                id="bewerbung-mission"
+                name="mission_id"
+                value={formData.mission_id || ""}
+                onChange={onChange}
+              >
+                <option value="">{t("missionen.none")}</option>
+                {missionen.map((mission) => (
+                  <option key={mission.id} value={mission.id}>
+                    {mission.name}
+                  </option>
+                ))}
+              </MissionSelect>
+            </div>
+          )}
 
           <div className="form-actions">
             <button type="button" className="btn-cancel" onClick={onClose}>

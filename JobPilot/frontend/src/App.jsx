@@ -13,6 +13,10 @@ import SearchBar from "./components/SearchBar/SearchBar";
 import BewerbungsCard from "./components/BewerbungsCard/BewerbungsCard";
 import BewerbungsModal from "./components/BewerbungsModal/BewerbungsModal";
 import VerlaufPanel from "./components/VerlaufPanel/VerlaufPanel";
+import MissionSwitcher from "./components/Missionen/MissionSwitcher";
+import MissionHero from "./components/Missionen/MissionHero";
+import MissionModal from "./components/Missionen/MissionModal";
+import MissionAbschlussModal from "./components/Missionen/MissionAbschlussModal";
 import { STATUS, STATUS_ORDER, DEMO_MODE } from "./utils/constants";
 import { subscribeToBewerbungenChanges } from "./utils/syncBus";
 
@@ -23,6 +27,21 @@ import {
   deleteBewerbung,
   getStats,
 } from "./services/api";
+import {
+  closeMission,
+  createMission,
+  deleteMission,
+  getMissionen,
+  setMissionStatus,
+  updateMission,
+} from "./services/missionen";
+import {
+  bewerbungenOf,
+  countByStatus,
+  isAbgeschlossen,
+  readSelectedMissionId,
+  storeSelectedMissionId,
+} from "./utils/missionen";
 import { getCurrentUser } from "./services/auth";
 
 // Abstand der gewählten Karte zum oberen Rand – wie top des Verlauf-Panels
@@ -42,6 +61,13 @@ function App() {
     abgelehnt: 0,
     keineAntwort: 0,
   });
+
+  const [missionen, setMissionen] = useState([]);
+  const [selectedMissionId, setSelectedMissionId] = useState(
+    readSelectedMissionId,
+  );
+  // null | "neu" | "bearbeiten" | "abschliessen"
+  const [missionDialog, setMissionDialog] = useState(null);
 
   const [showModal, setShowModal] = useState(false);
   const [editingBewerbung, setEditingBewerbung] = useState(null);
@@ -128,6 +154,22 @@ function App() {
     }
   }, []);
 
+  const loadMissionen = useCallback(async () => {
+    try {
+      setMissionen(await getMissionen());
+    } catch (error) {
+      console.error("Fehler beim Laden der Missionen:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    getMissionen()
+      .then(setMissionen)
+      .catch((error) =>
+        console.error("Fehler beim Laden der Missionen:", error),
+      );
+  }, []);
+
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
@@ -151,6 +193,7 @@ function App() {
     const refresh = () => {
       loadBewerbungen();
       loadStats();
+      loadMissionen();
     };
 
     const handleVisibilityChange = () => {
@@ -168,14 +211,72 @@ function App() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [loadBewerbungen, loadStats]);
+  }, [loadBewerbungen, loadStats, loadMissionen]);
+
+  // Eine gelöschte Mission (oder die eines anderen Accounts) zählt als „Alle“
+  const selectedMission =
+    missionen.find((m) => m.id === selectedMissionId) || null;
+  const sichtbareBewerbungen = selectedMission
+    ? bewerbungenOf(selectedMission, bewerbungen)
+    : bewerbungen;
+
+  const selectMission = (id) => {
+    closeVerlauf();
+    setSelectedMissionId(id);
+    storeSelectedMissionId(id);
+  };
+
+  const closeMissionDialog = useCallback(() => setMissionDialog(null), []);
+
+  const reloadAfterMissionChange = () =>
+    Promise.all([loadMissionen(), loadBewerbungen(), loadStats()]);
+
+  const handleMissionCreate = async (fields) => {
+    const { id } = await createMission(fields);
+    await reloadAfterMissionChange();
+    selectMission(id);
+    closeMissionDialog();
+  };
+
+  const handleMissionUpdate = async (fields) => {
+    await updateMission(selectedMission.id, fields);
+    await loadMissionen();
+    closeMissionDialog();
+  };
+
+  const handleMissionDelete = async () => {
+    await deleteMission(selectedMission.id);
+    selectMission(null);
+    closeMissionDialog();
+    await reloadAfterMissionChange();
+  };
+
+  const handleMissionFinish = async (abschluss) => {
+    await closeMission(selectedMission.id, abschluss);
+    await reloadAfterMissionChange();
+    closeMissionDialog();
+  };
+
+  const handleMissionStatus = async (status) => {
+    try {
+      await setMissionStatus(selectedMission.id, status);
+      await loadMissionen();
+    } catch (error) {
+      console.error("Fehler beim Ändern der Mission:", error);
+    }
+  };
 
   const handleSubmit = async () => {
+    // Das Auswahlfeld liefert Text, leer heißt „keine Mission“
+    const data = {
+      ...formData,
+      mission_id: Number(formData.mission_id) || null,
+    };
     try {
       if (editingBewerbung) {
-        await update(editingBewerbung.id, formData);
+        await update(editingBewerbung.id, data);
       } else {
-        await create(formData);
+        await create(data);
       }
       loadBewerbungen();
       loadStats();
@@ -231,6 +332,10 @@ function App() {
         link: "",
         gehalt: "",
         waehrung: "EUR",
+        mission_id:
+          selectedMission && !isAbgeschlossen(selectedMission)
+            ? selectedMission.id
+            : null,
       });
     }
     setShowModal(true);
@@ -362,7 +467,7 @@ function App() {
   };
 
   const getFilteredBewerbungen = () => {
-    let filtered = bewerbungen;
+    let filtered = sichtbareBewerbungen;
 
     if (filterStatus !== "alle") {
       filtered = filtered.filter((b) => b.status === filterStatus);
@@ -410,8 +515,28 @@ function App() {
           user={user}
           onUserUpdate={handleUserUpdate}
         />
+        <MissionSwitcher
+          missionen={missionen}
+          bewerbungen={bewerbungen}
+          selectedId={selectedMission?.id ?? null}
+          onSelect={selectMission}
+          onCreate={() => setMissionDialog("neu")}
+        />
+        {selectedMission && (
+          <MissionHero
+            mission={selectedMission}
+            bewerbungen={sichtbareBewerbungen}
+            onEdit={() => setMissionDialog("bearbeiten")}
+            onClose={() => setMissionDialog("abschliessen")}
+            onStatusChange={handleMissionStatus}
+          />
+        )}
         <div className="stat-cards">
-          <StatCards stats={stats} />
+          <StatCards
+            stats={
+              selectedMission ? countByStatus(sichtbareBewerbungen) : stats
+            }
+          />
           <SearchBar
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -432,7 +557,11 @@ function App() {
             {getFilteredBewerbungen().length === 0 ? (
               <div className="empty-state">
                 <h3>Keine Bewerbungen gefunden</h3>
-                <p>Erstellen Sie Ihre erste Bewerbung, um loszulegen!</p>
+                <p>
+                  {selectedMission && sichtbareBewerbungen.length === 0
+                    ? t("missionen.noApplications")
+                    : "Erstellen Sie Ihre erste Bewerbung, um loszulegen!"}
+                </p>
               </div>
             ) : (
               getFilteredBewerbungen().map((bewerbung) => (
@@ -467,7 +596,38 @@ function App() {
           formData={formData}
           onChange={handleInputChange}
           isEditing={!!editingBewerbung}
+          missionen={missionen.filter(
+            (m) => !isAbgeschlossen(m) || m.id === editingBewerbung?.mission_id,
+          )}
         />
+
+        {missionDialog === "neu" && (
+          <MissionModal
+            bewerbungen={bewerbungen}
+            onSave={handleMissionCreate}
+            onClose={closeMissionDialog}
+          />
+        )}
+        {missionDialog === "bearbeiten" && selectedMission && (
+          <MissionModal
+            mission={selectedMission}
+            bewerbungen={bewerbungen}
+            onSave={handleMissionUpdate}
+            onDelete={handleMissionDelete}
+            onClose={closeMissionDialog}
+          />
+        )}
+        {missionDialog === "abschliessen" && selectedMission && (
+          <MissionAbschlussModal
+            mission={selectedMission}
+            bewerbungen={sichtbareBewerbungen}
+            ziele={missionen.filter(
+              (m) => m.id !== selectedMission.id && !isAbgeschlossen(m),
+            )}
+            onFinish={handleMissionFinish}
+            onClose={closeMissionDialog}
+          />
+        )}
       </section>
     </>
   );
