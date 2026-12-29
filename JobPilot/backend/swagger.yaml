@@ -813,6 +813,68 @@ paths:
           description: Liste aller Benutzer
         "403":
           description: Kein Zugriff (keine Admin-Rolle)
+    post:
+      tags:
+        - Admin
+      summary: Benutzer anlegen und einladen
+      description: >
+        Legt einen Benutzer an und schickt ihm einen 7 Tage gültigen Link,
+        über den er sein Passwort festlegt (nur Rolle admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                  maxLength: 100
+                role:
+                  type: string
+                  enum: [user, admin]
+                  default: user
+      responses:
+        "201":
+          description: "Angelegt: { user: {...}, emailSent: boolean }"
+        "400":
+          description: Ungültige E-Mail, Name oder Rolle
+        "403":
+          description: Kein Zugriff (keine Admin-Rolle)
+        "409":
+          description: E-Mail-Adresse ist bereits vergeben
+
+  /api/admin/users/{id}/invitation:
+    post:
+      tags:
+        - Admin
+      summary: Einladung erneut senden
+      description: Verschickt einen neuen Link, frühere Links werden ungültig (nur Rolle admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Einladung gesendet
+        "403":
+          description: Kein Zugriff (keine Admin-Rolle)
+        "404":
+          description: Benutzer nicht gefunden
+        "409":
+          description: Benutzer hat sein Konto bereits bestätigt
+        "502":
+          description: E-Mail konnte nicht verschickt werden
 
   /api/admin/users/{id}/stats:
     get:
