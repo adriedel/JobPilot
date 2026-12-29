@@ -16,6 +16,8 @@ tags:
     description: Verwaltung des eigenen Benutzerprofils
   - name: Bewerbungen
     description: Verwaltung von Bewerbungen
+  - name: Missionen
+    description: Bewerbungen zu einer Jobsuche bündeln
   - name: Statistiken
     description: Statistiken zu Bewerbungen
   - name: Admin
@@ -778,6 +780,162 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/missionen:
+    get:
+      tags:
+        - Missionen
+      summary: Alle Missionen des Benutzers
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liste, neuester Start zuerst
+    post:
+      tags:
+        - Missionen
+      summary: Mission anlegen
+      description: >
+        Mit bewerbungen_uebernehmen=true werden Bewerbungen ohne Mission aus dem
+        Zeitraum zugeordnet
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MissionInput"
+      responses:
+        "201":
+          description: Angelegte Mission
+        "400":
+          description: Ungültige Eingaben
+
+  /api/missionen/{id}:
+    put:
+      tags:
+        - Missionen
+      summary: Mission bearbeiten
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MissionInput"
+      responses:
+        "200":
+          description: Aktualisierte Mission
+        "400":
+          description: Ungültige Eingaben
+        "404":
+          description: Mission nicht gefunden
+    delete:
+      tags:
+        - Missionen
+      summary: Mission löschen
+      description: Die Bewerbungen bleiben ohne Mission erhalten
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Mission gelöscht
+        "404":
+          description: Mission nicht gefunden
+
+  /api/missionen/{id}/status:
+    patch:
+      tags:
+        - Missionen
+      summary: Mission pausieren, fortsetzen oder wieder aufnehmen
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [aktiv, pausiert]
+      responses:
+        "200":
+          description: Aktualisierte Mission
+        "404":
+          description: Mission nicht gefunden
+
+  /api/missionen/{id}/abschluss:
+    post:
+      tags:
+        - Missionen
+      summary: Mission abschließen
+      description: >
+        Die Zusage bekommt den Status "angenommen". offene=keine_antwort betrifft
+        keine geplanten Bewerbungen
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ergebnis]
+              properties:
+                ergebnis:
+                  type: string
+                  enum: [erreicht, abgebrochen]
+                zusage_bewerbung_id:
+                  type: integer
+                  nullable: true
+                rueckblick:
+                  type: string
+                  maxLength: 2000
+                offene:
+                  type: string
+                  enum: [lassen, keine_antwort, verschieben]
+                  default: lassen
+                ziel_mission_id:
+                  type: integer
+                  description: Nur bei offene=verschieben
+      responses:
+        "200":
+          description: Abgeschlossene Mission
+        "400":
+          description: Ungültige Eingaben
+        "404":
+          description: Mission nicht gefunden
+        "409":
+          description: Mission ist bereits abgeschlossen
+
   /api/statistiken:
     get:
       tags:
@@ -1196,6 +1354,51 @@ components:
           nullable: true
           enum: [EUR, USD, CHF]
           example: "EUR"
+        mission_id:
+          type: integer
+          nullable: true
+          description: Fehlt das Feld beim Aktualisieren, bleibt die Zuordnung
+
+    MissionInput:
+      type: object
+      required: [name, start_datum]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        start_datum:
+          type: string
+          format: date
+        end_datum:
+          type: string
+          format: date
+          nullable: true
+        gruende:
+          type: array
+          items:
+            type: string
+        intention:
+          type: string
+          maxLength: 1000
+        ziel_position:
+          type: string
+        ziel_gehalt:
+          type: string
+        ziel_region:
+          type: string
+        arbeitsmodell:
+          type: string
+          enum: [vor_ort, hybrid, remote]
+          nullable: true
+        ziel_gesamt:
+          type: integer
+          nullable: true
+        ziel_pro_woche:
+          type: integer
+          nullable: true
+        bewerbungen_uebernehmen:
+          type: boolean
+          description: Nur beim Anlegen
 
     Statistiken:
       type: object

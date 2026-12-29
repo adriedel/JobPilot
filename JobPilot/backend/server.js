@@ -10,6 +10,11 @@ const swaggerDocument = YAML.load("./swagger.yaml");
 const authenticateToken = require("./authMiddleware");
 const { signToken } = authenticateToken;
 const {
+  router: missionenRouter,
+  resolveMissionId,
+  RequestError,
+} = require("./missionen");
+const {
   loginLimiter,
   registerLimiter,
   emailLimiter,
@@ -411,6 +416,10 @@ app.put(
   },
 );
 
+// ==================== MISSIONEN ROUTES (PROTECTED) ====================
+
+app.use("/api/missionen", missionenRouter);
+
 // ==================== BEWERBUNGEN ROUTES (PROTECTED) ====================
 
 // Verlauf: manuell anlegbare Typen ("status" wird nur automatisch erzeugt)
@@ -521,6 +530,7 @@ app.post("/api/bewerbungen", authenticateToken, async (req, res) => {
     link,
     gehalt,
     waehrung,
+    mission_id: missionInput,
   } = req.body;
 
   const userId = req.userId; // Aus JWT Token
@@ -535,13 +545,14 @@ app.post("/api/bewerbungen", authenticateToken, async (req, res) => {
   // Datum und Status sind auf der Karte ohnehin sichtbar.
   const query = `
     INSERT INTO bewerbungen
-    (position, firma, status, datum, standort, ansprechpartner, notizen, bewerbungsart, startdatum, link, gehalt, waehrung, user_id, notizen_updated_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+    (position, firma, status, datum, standort, ansprechpartner, notizen, bewerbungsart, startdatum, link, gehalt, waehrung, user_id, mission_id, notizen_updated_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
             CASE WHEN COALESCE(TRIM($7), '') <> '' THEN CURRENT_TIMESTAMP END)
     RETURNING id
   `;
 
   try {
+    const missionId = await resolveMissionId(pool, missionInput, userId);
     const result = await pool.query(query, [
       position,
       firma,
@@ -556,6 +567,7 @@ app.post("/api/bewerbungen", authenticateToken, async (req, res) => {
       gehalt,
       waehrung,
       userId,
+      missionId,
     ]);
 
     res.status(201).json({
@@ -563,6 +575,9 @@ app.post("/api/bewerbungen", authenticateToken, async (req, res) => {
       message: "Bewerbung erstellt",
     });
   } catch (err) {
+    if (err instanceof RequestError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     serverError(res, err);
   }
 });
@@ -584,6 +599,7 @@ app.put("/api/bewerbungen/:id", authenticateToken, async (req, res) => {
     link,
     gehalt,
     waehrung,
+    mission_id: missionInput,
   } = req.body;
 
   // notizen_updated_at nur anfassen, wenn sich der Notiztext wirklich ändert
@@ -597,7 +613,8 @@ app.put("/api/bewerbungen/:id", authenticateToken, async (req, res) => {
           WHEN COALESCE(TRIM($7), '') = '' THEN NULL
           WHEN COALESCE(notizen, '') IS DISTINCT FROM $7 THEN CURRENT_TIMESTAMP
           ELSE notizen_updated_at
-        END
+        END,
+        mission_id = CASE WHEN $15 THEN $16::int ELSE mission_id END
     WHERE id = $13 AND user_id = $14
   `;
 
@@ -610,6 +627,9 @@ app.put("/api/bewerbungen/:id", authenticateToken, async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Bewerbung nicht gefunden" });
     }
+
+    // Ohne mission_id im Request (ältere Clients) bleibt die Zuordnung bestehen
+    const missionId = await resolveMissionId(client, missionInput, userId);
 
     const result = await client.query(query, [
       position,
@@ -626,6 +646,8 @@ app.put("/api/bewerbungen/:id", authenticateToken, async (req, res) => {
       waehrung,
       id,
       userId,
+      missionInput !== undefined,
+      missionId,
     ]);
 
     if (result.rowCount === 0) {
@@ -646,6 +668,9 @@ app.put("/api/bewerbungen/:id", authenticateToken, async (req, res) => {
     res.json({ message: "Bewerbung aktualisiert" });
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
+    if (err instanceof RequestError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     serverError(res, err);
   } finally {
     client.release();

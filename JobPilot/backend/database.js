@@ -101,6 +101,42 @@ async function initDB() {
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_update_typen_unique
      ON update_typen (user_id, (COALESCE(bewerbung_id, 0)), (lower(label)))`,
   );
+
+  // Missionen: bündeln Bewerbungen zu einer Jobsuche (siehe missionen.js)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS missionen (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      start_datum DATE NOT NULL,
+      end_datum DATE,
+      gruende TEXT[] NOT NULL DEFAULT '{}',
+      intention TEXT,
+      ziel_position TEXT,
+      ziel_gehalt TEXT,
+      ziel_region TEXT,
+      arbeitsmodell TEXT,
+      ziel_gesamt INTEGER,
+      ziel_pro_woche INTEGER,
+      status TEXT NOT NULL DEFAULT 'aktiv',
+      ergebnis TEXT,
+      zusage_bewerbung_id INTEGER REFERENCES bewerbungen(id) ON DELETE SET NULL,
+      rueckblick TEXT,
+      abgeschlossen_am DATE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS idx_missionen_user_id ON missionen(user_id)`,
+  );
+  await pool.query(
+    `ALTER TABLE bewerbungen ADD COLUMN IF NOT EXISTS mission_id INTEGER REFERENCES missionen(id) ON DELETE SET NULL`,
+  );
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS idx_bewerbungen_mission_id ON bewerbungen(mission_id)`,
+  );
+
   await pool.query(
     `ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_image_url TEXT`,
   );
