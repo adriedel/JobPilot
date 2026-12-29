@@ -8,6 +8,8 @@ import "./Auth.css";
 function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
+  // Link aus einer Admin-Einladung: der User hat noch kein Passwort
+  const isInvite = searchParams.get("invite") === "1";
   const navigate = useNavigate();
 
   const [password, setPassword] = useState("");
@@ -86,14 +88,16 @@ function ResetPassword() {
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <h2>Neues Passwort</h2>
+          <h2>{isInvite ? "Willkommen bei JobPilot" : "Neues Passwort"}</h2>
 
           {error && <div className="error-message">{error}</div>}
 
           <div
             className={`form-group ${fieldErrors.password ? "has-error" : ""}`}
           >
-            <label htmlFor="password">Neues Passwort</label>
+            <label htmlFor="password">
+              {isInvite ? "Passwort festlegen" : "Neues Passwort"}
+            </label>
             <div className="password-wrapper">
               <input
                 id="password"
