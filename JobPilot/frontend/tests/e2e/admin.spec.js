@@ -181,6 +181,28 @@ test.describe("Admin-Bereich @smoke", () => {
     await expect(row).toBeHidden();
   });
 
+  test("Dark Mode bleibt beim direkten Laden der Admin-Seite", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await page.addInitScript(
+      ([t, u]) => {
+        localStorage.setItem("token", t);
+        localStorage.setItem("user", JSON.stringify(u));
+        localStorage.setItem("darkMode", "true");
+      },
+      [fakeToken(), ADMIN],
+    );
+    await page.goto("/admin");
+    await expect(
+      page.getByRole("heading", { name: "Admin-Bereich" }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/dark-mode/);
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark-mode/);
+  });
+
   test("Statistik eines Users zeigt Kennzahlen und Bewerbungen", async ({
     page,
   }) => {
