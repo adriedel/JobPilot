@@ -16,6 +16,7 @@ import BookmarkletInstall from "./pages/BookmarkletInstall";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminPage from "./pages/AdminPage";
 import AdminUserStatsPage from "./pages/AdminUserStatsPage";
+import MissionenPage from "./pages/MissionenPage";
 import PreviewPage from "./pages/PreviewPage";
 import { DEMO_MODE } from "./utils/constants";
 import { applyDarkMode, readDarkMode } from "./utils/theme";
@@ -52,6 +53,15 @@ export function Root() {
           element={
             <ProtectedRoute>
               <App />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/missionen"
+          element={
+            <ProtectedRoute>
+              <MissionenPage />
             </ProtectedRoute>
           }
         />

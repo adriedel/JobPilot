@@ -1,0 +1,259 @@
+.missionen-page {
+  max-width: 1180px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.missionen-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 28px;
+}
+
+.missionen-header h1 {
+  font-size: 1.7rem;
+}
+
+.missionen-header p {
+  color: var(--text-secondary);
+}
+
+.missionen-header .btn-submit {
+  margin-left: auto;
+}
+
+.missionen-panel {
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.missionen-panel h2 {
+  font-size: 1.05rem;
+}
+
+.missionen-empty {
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.missionen-empty p {
+  margin-top: 8px;
+  color: var(--text-secondary);
+}
+
+/* ── Zeitleiste ── */
+.missionen-timeline {
+  position: relative;
+  height: calc(var(--rows) * 36px + 22px);
+  margin-top: 14px;
+}
+
+.missionen-timeline-year {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.missionen-timeline-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--status-abgelehnt-accent);
+}
+
+.missionen-timeline-bar {
+  position: absolute;
+  top: calc(22px + var(--row) * 36px);
+  min-width: 14px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--bg-surface);
+  border-radius: 8px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.8rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.missionen-timeline-bar--pausiert {
+  background: #6b7280;
+}
+
+.missionen-timeline-bar--abgebrochen {
+  background: #4b5563;
+}
+
+.missionen-timeline-bar--erreicht {
+  background: #047857;
+}
+
+.missionen-timeline-range {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ── Liste ── */
+.missionen-list {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missionen-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 32px;
+}
+
+.missionen-card > div {
+  min-width: 0;
+}
+
+.missionen-card p {
+  color: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+.missionen-card h3 {
+  margin: 6px 0;
+}
+
+.missionen-card h3 button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.missionen-card h3 button:hover {
+  color: var(--link-color);
+  text-decoration: underline;
+}
+
+.missionen-card-meta {
+  font-size: 0.8rem;
+}
+
+.missionen-badge {
+  margin-right: 8px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--status-keine_antwort-bg);
+  color: var(--text-primary);
+}
+
+.missionen-badge--aktiv {
+  background: var(--status-beworben-bg);
+}
+
+.missionen-badge--erreicht {
+  background: var(--status-angenommen-bg);
+}
+
+.missionen-card-numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.missionen-stack {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 8px 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.missionen-stack span {
+  flex-basis: 4px;
+}
+
+.missionen-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.missionen-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.missionen-fill--in_planung {
+  background: var(--status-in-planung-accent);
+}
+.missionen-fill--beworben {
+  background: var(--status-beworben-accent);
+}
+.missionen-fill--stufe_weiter {
+  background: var(--status-stufe_weiter-accent);
+}
+.missionen-fill--angenommen {
+  background: var(--status-angenommen-accent);
+}
+.missionen-fill--abgelehnt {
+  background: var(--status-abgelehnt-accent);
+}
+.missionen-fill--keine_antwort {
+  background: var(--status-keine_antwort-accent);
+}
+.missionen-fill--unklar {
+  background: var(--status-unklar-accent);
+}
+
+.missionen-legend ~ p,
+.missionen-offer {
+  margin-top: 10px;
+}
+
+@media (max-width: 768px) {
+  .missionen-page {
+    padding: 20px 16px 48px;
+  }
+
+  .missionen-header .btn-submit {
+    margin-left: 0;
+  }
+
+  .missionen-panel {
+    padding: 16px;
+  }
+
+  .missionen-card {
+    grid-template-columns: 1fr;
+  }
+}
